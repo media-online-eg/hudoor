@@ -11572,7 +11572,7 @@ function dayDetail(code, s) {
   let hours = null, missingOut = false;
   if (firstIn && lastOut && new Date(lastOut.ts) > new Date(firstIn.ts)) {
     hours = (new Date(lastOut.ts) - new Date(firstIn.ts)) / 3600000;
-  } else if (firstIn && !lastOut) {
+  } else if (firstIn && !lastOut && dayOver(s)) {
     missingOut = true;
   }
   const late = firstIn ? minutesOf(firstIn.ts) > lateLimit() : false;
@@ -11882,9 +11882,9 @@ function dailyRows(dateStr) {
     const recs = dayRecords(dateStr, e.code);
     const firstIn = recs.filter(function (r) { return r.type === 'in'; })[0];
     if (firstIn) delay = Math.max(0, minutesOf(firstIn.ts) - lateLimit());
-    if (kind === 'bad') delay = 0;
     let kind = d.kind, status = d.status;
     if (kind === 'future' && dateStr <= todayStr()) { kind = 'bad'; status = 'غائب'; }
+    if (kind === 'bad') delay = 0;
     let note = '';
     if (kind === 'bad') note = d.in ? 'حضر بعد حد الغياب' : 'بدون إخطار';
     else if (d.missingOut && dayOver(dateStr)) note = 'ناقص انصراف';
