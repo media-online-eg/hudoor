@@ -1,5 +1,5 @@
 const CACHE = 'hudoor-v1';
-const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './cards.pdf'];
+const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).catch(() => {}));
   self.skipWaiting();

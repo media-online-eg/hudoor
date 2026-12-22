@@ -185,6 +185,14 @@ tr.st-zero td:last-child{font-weight:700;color:var(--brand2)}
 
 .holrow{display:flex;justify-content:space-between;align-items:center;border-bottom:1px dashed var(--line);padding:6px 2px;font-size:13px}
 .holrow:last-child{border-bottom:0}
+
+.synchip{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);
+  border:1px solid var(--line);border-radius:999px;padding:4px 10px;margin-top:6px}
+.synchip b{width:8px;height:8px;border-radius:50%;background:var(--muted);display:inline-block}
+.synchip.on b{background:var(--ok)}
+.synchip.off b{background:var(--bad)}
+.warnbox{background:var(--warnbg);color:var(--warn);border:1px solid rgba(184,121,10,.35);
+  border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:12px;line-height:1.5}
 </style>
 </head>
 <body>
@@ -220,6 +228,7 @@ tr.st-zero td:last-child{font-weight:700;color:var(--brand2)}
       <button class="btn ghost" id="stopCam" style="flex:0 0 auto">قفل</button>
     </div>
     <div class="status" id="camStatus"></div>
+    <div class="synchip" id="syncChip">التسجيل على الجهاز</div>
   </div>
 
   <div class="card">
@@ -272,6 +281,14 @@ tr.st-zero td:last-child{font-weight:700;color:var(--brand2)}
 
 <!-- ============ التقارير ============ -->
 <section id="tab-reports" class="hidden">
+  <div class="card lock" id="repLock">
+    <h2 style="margin-bottom:4px">التقارير محمية</h2>
+    <div class="muted">بيانات الموظفين محتاجة كود الإدارة</div>
+    <input id="repCode" type="password" inputmode="numeric" placeholder="••••" maxlength="12">
+    <button class="btn primary" id="repUnlock" style="width:100%">دخول</button>
+    <div class="muted" id="repMsg" style="margin-top:8px"></div>
+  </div>
+  <div id="repBox">
   <div class="card">
     <div class="row between">
       <h2 style="margin:0">التقارير</h2>
@@ -304,6 +321,7 @@ tr.st-zero td:last-child{font-weight:700;color:var(--brand2)}
       <button class="btn small" id="exportEmp">Excel</button>
     </div>
     <div id="empDetailBody"></div>
+  </div>
   </div>
 </section>
 
@@ -359,6 +377,7 @@ tr.st-zero td:last-child{font-weight:700;color:var(--brand2)}
 
     <div class="card">
       <h2>الإعدادات</h2>
+      <div id="defaultCodeWarn" class="warnbox hidden">لسه بتستخدم الكود الافتراضي 1234. غيّره قبل التشغيل الحقيقي، لأن أي حد يعرفه هيدخل على بيانات الموظفين.</div>
       <label class="field"><span>اسم المدرسة (بيظهر فوق وفي التقرير)</span><input id="setSchool"></label>
       <label class="field"><span>وقت بداية اليوم (التأخير بيتحسب بعده)</span><input id="setLate" type="time"></label>
       <div class="field"><span>أيام العمل (الباقي بيتحسب إجازة)</span>
@@ -385,6 +404,11 @@ tr.st-zero td:last-child{font-weight:700;color:var(--brand2)}
         <div id="holList"></div>
       </div>
       <label class="field"><span>كود الإدارة الجديد</span><input id="setCode" placeholder="سيبها فاضية لو مش عايز تغيّرها" inputmode="numeric"></label>
+      <label class="field row" style="gap:8px">
+        <input type="checkbox" id="setReportsLock" style="width:auto">
+        <span style="margin:0">قفل التقارير بكود الإدارة (مطلوب في التشغيل الحقيقي)</span>
+      </label>
+      <label class="field"><span>اسم الجهاز (بيظهر في سجل التسجيلات)</span><input id="setDevice" placeholder="مثال: موبايل البوابة"></label>
       <button class="btn primary" id="saveSettings" style="width:100%;margin-bottom:14px">حفظ الإعدادات</button>
 
       <h2 style="margin-top:6px">المزامنة بين أكتر من موبايل</h2>
@@ -392,10 +416,12 @@ tr.st-zero td:last-child{font-weight:700;color:var(--brand2)}
       <details style="margin-top:6px">
         <summary>طريقة تشغيل المزامنة المجانية (Google Apps Script)</summary>
         <ol class="help" style="padding-inline-start:18px">
-          <li>افتح script.google.com من حساب جوجل وسجل دخول.</li>
-          <li>اعمل مشروع جديد، وامسح اللي فيه، والصق الكود اللي تحت.</li>
-          <li>Deploy، وبعدين New deployment، واختار Web app، ونفّذ كـ Me، والوصول Anyone.</li>
-          <li>خد اللينك اللي بيطلع آخره /exec وحطه هنا تحت هو وكلمة سر واحدة لكل الأجهزة.</li>
+          <li>افتح script.google.com من حساب جوجل بتاعك، واعمل مشروع جديد.</li>
+          <li>امسح الكود اللي فيه، والصق الكود اللي تحت.</li>
+          <li>غيّر السطر الأول (SECRET) لكلمة سر من اختيارك. نفس الكلمة هتحطها في كل الموبايلات.</li>
+          <li>Deploy، وبعدين New deployment، واختار Web app، ونفّذ كـ Me، والوصول Anyone، وبعدين Deploy ووافق على الصلاحيات.</li>
+          <li>انسخ اللينك اللي آخره /exec، وحطه هنا تحت هو وكلمة السر، واضغط حفظ وتشغيل المزامنة.</li>
+          <li>كرر نفس الخطوة على أي موبايل تاني. الشيت بيتعمل لوحده في جوجل درايف بتاعك ومحدش بيشوفه غيرك.</li>
         </ol>
         <pre id="gasCode" style="direction:ltr;text-align:left;font-size:11px;overflow:auto;background:var(--bg);padding:10px;border-radius:10px;max-height:240px"></pre>
         <button class="btn small" id="copyGas">انسخ الكود</button>
@@ -414,7 +440,7 @@ tr.st-zero td:last-child{font-weight:700;color:var(--brand2)}
       </div>
 
       <h2 style="margin-top:18px">الكارنيهات</h2>
-      <p class="muted">ملف الكارنيهات الجاهز للطبع: <a href="cards.pdf" target="_blank" rel="noopener">cards.pdf</a> (8 كارنيهات في ورقة A4).</p>
+      <p class="muted">ملف الكارنيهات بيتعمل عندك على الجهاز من كشف الموظفين، ومش بيتحفظ على اللينك العام. الصفحة دي فيها ٨ كارنيهات وهمية للتجربة بس.</p>
       <button class="btn small" id="lockAdmin">خروج من الإدارة</button>
     </div>
   </div>
@@ -10550,7 +10576,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
 /***/ })
 /******/ ])["default"];
 });</script>
-<script>const GAS_CODE = "var PROP = PropertiesService.getScriptProperties();\n\nfunction out(obj) {\n  return ContentService.createTextOutput(JSON.stringify(obj))\n    .setMimeType(ContentService.MimeType.JSON);\n}\n\nfunction book() {\n  var id = PROP.getProperty('SHEET_ID');\n  if (!id) {\n    var ss = SpreadsheetApp.create('سجل الحضور');\n    PropertiesService.getScriptProperties().setProperty('SHEET_ID', ss.getId());\n    ss.getSheets()[0].appendRow(['id', 'code', 'ts', 'type', 'dev']);\n    return ss;\n  }\n  return SpreadsheetApp.openById(id);\n}\n\nfunction readAll() {\n  var sh = book().getSheets()[0];\n  var values = sh.getDataRange().getValues();\n  var rows = [];\n  for (var i = 1; i < values.length; i++) {\n    var v = values[i];\n    if (!v[0]) continue;\n    rows.push({ id: String(v[0]), code: String(v[1]), ts: String(v[2]), type: String(v[3]), dev: String(v[4] || '') });\n  }\n  return rows;\n}\n\nfunction doGet(e) {\n  var want = PROP.getProperty('KEY') || '';\n  if (want && (e.parameter.key || '') !== want) return out({ error: 'key' });\n  return out({ ok: true, records: readAll() });\n}\n\nfunction doPost(e) {\n  try {\n    var body = JSON.parse(e.postData.contents);\n    var want = PROP.getProperty('KEY') || '';\n    if (!want && body.key) PROP.setProperty('KEY', String(body.key));\n    if (want && String(body.key || '') !== want) return out({ error: 'key' });\n    var sh = book().getSheets()[0];\n    var have = {};\n    readAll().forEach(function (r) { have[r.id] = 1; });\n    var rows = [];\n    (body.records || []).forEach(function (r) {\n      if (!r || !r.id || have[r.id]) return;\n      have[r.id] = 1;\n      rows.push([r.id, r.code, r.ts, r.type, r.dev || '']);\n    });\n    if (rows.length) sh.getRange(sh.getLastRow() + 1, 1, rows.length, 5).setValues(rows);\n    return out({ ok: true, added: rows.length, records: readAll() });\n  } catch (err) {\n    return out({ error: String(err) });\n  }\n}";
+<script>const GAS_CODE = "var SECRET = 'حط-كلمة-السر-هنا';   // غيّرها لكلمة من اختيارك قبل النشر\nvar PROP = PropertiesService.getScriptProperties();\n\nfunction out(obj) {\n  return ContentService.createTextOutput(JSON.stringify(obj))\n    .setMimeType(ContentService.MimeType.JSON);\n}\n\nfunction book() {\n  var id = PROP.getProperty('SHEET_ID');\n  if (!id) {\n    var ss = SpreadsheetApp.create('سجل الحضور والانصراف');\n    PROP.setProperty('SHEET_ID', ss.getId());\n    ss.getSheets()[0].appendRow(['id', 'code', 'ts', 'type', 'dev']);\n    return ss;\n  }\n  return SpreadsheetApp.openById(id);\n}\n\nfunction readAll() {\n  var sh = book().getSheets()[0];\n  var values = sh.getDataRange().getValues();\n  var rows = [];\n  for (var i = 1; i < values.length; i++) {\n    var v = values[i];\n    if (!v[0]) continue;\n    rows.push({ id: String(v[0]), code: String(v[1]), ts: String(v[2]), type: String(v[3]), dev: String(v[4] || '') });\n  }\n  return rows;\n}\n\nfunction guard(key) {\n  if (SECRET === 'حط-كلمة-السر-هنا') return { error: 'set_secret' };\n  if (String(key || '') !== SECRET) return { error: 'key' };\n  return null;\n}\n\nfunction doGet(e) {\n  var bad = guard(e.parameter.key);\n  if (bad) return out(bad);\n  return out({ ok: true, records: readAll() });\n}\n\nfunction doPost(e) {\n  try {\n    var body = JSON.parse(e.postData.contents);\n    var bad = guard(body.key);\n    if (bad) return out(bad);\n    var sh = book().getSheets()[0];\n    var have = {};\n    readAll().forEach(function (r) { have[r.id] = 1; });\n    var rows = [];\n    (body.records || []).forEach(function (r) {\n      if (!r || !r.id || have[r.id]) return;\n      have[r.id] = 1;\n      rows.push([r.id, r.code, r.ts, r.type, r.dev || '']);\n    });\n    if (rows.length) sh.getRange(sh.getLastRow() + 1, 1, rows.length, 5).setValues(rows);\n    return out({ ok: true, added: rows.length, records: readAll() });\n  } catch (err) {\n    return out({ error: String(err) });\n  }\n}";
 /* ================== بيانات الموظفين التجريبية ================== */
 const BASE_EMPLOYEES = [{"code": "AS-1001", "name": "محمد عبد الرحمن", "job": "مدير المدرسة", "pin": "4812"}, {"code": "AS-1002", "name": "هدى السيد إبراهيم", "job": "وكيلة المرحلة", "pin": "7305"}, {"code": "AS-1003", "name": "أحمد مصطفى كامل", "job": "مدرس رياضيات", "pin": "2194"}, {"code": "AS-1004", "name": "فاطمة الزهراء محمود", "job": "مدرسة لغة عربية", "pin": "9061"}, {"code": "AS-1005", "name": "كريم إبراهيم سعد", "job": "أخصائي تكنولوجيا", "pin": "5837"}, {"code": "AS-1006", "name": "سارة محمود عبد الله", "job": "مدرسة إنجليزي", "pin": "6620"}, {"code": "AS-1007", "name": "عمرو حسن علي", "job": "أمن البوابة", "pin": "1748"}, {"code": "AS-1008", "name": "نجلاء عبد الله فتحي", "job": "إدارية شؤون العاملين", "pin": "3295"}];
 
@@ -10567,8 +10593,23 @@ const DEFAULTS = {
   syncUrl: '',
   syncKey: '',
   workdays: [0, 1, 2, 3, 4],
-  holidays: []
+  holidays: [],
+  adminHash: '',
+  reportsLocked: true,
+  deviceName: ''
 };
+
+const DEFAULT_ADMIN_CODE = '1234';
+
+async function sha256(text) {
+  try {
+    const buf = new TextEncoder().encode(String(text));
+    const hash = await crypto.subtle.digest('SHA-256', buf);
+    return Array.from(new Uint8Array(hash)).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+  } catch (e) {
+    return 'plain:' + String(text);
+  }
+}
 
 function loadSettings() {
   try {
@@ -10768,6 +10809,7 @@ function commitScan(emp, silentPin) {
 }
 
 function deviceId() {
+  if (typeof settings !== 'undefined' && settings.deviceName) return settings.deviceName;
   let d = localStorage.getItem('hudoor.device');
   if (!d) { d = 'جهاز-' + Math.random().toString(36).slice(2, 6).toUpperCase(); localStorage.setItem('hudoor.device', d); }
   return d;
@@ -11026,14 +11068,22 @@ function printMonth(month) {
 
 /* ================== مزامنة ================== */
 let pushTimer = null, syncStatusText = '';
-function setSyncState(msg) {
+function setSyncState(msg, state) {
   syncStatusText = msg;
   if ($('syncState')) $('syncState').textContent = msg;
+  const chip = $('syncChip');
+  if (chip) {
+    chip.textContent = '';
+    const dot = document.createElement('b');
+    chip.appendChild(dot);
+    chip.appendChild(document.createTextNode(' ' + (settings.syncUrl ? (state === 'off' ? 'مش متزامن' : state === 'on' ? 'متزامن' : 'بيزامن') : 'التسجيل على الجهاز')));
+    chip.className = 'synchip' + (settings.syncUrl ? (state === 'off' ? ' off' : ' on') : '');
+  }
 }
 function schedulePush() {
   if (!settings.syncUrl) return;
   clearTimeout(pushTimer);
-  pushTimer = setTimeout(pushNow, 1500);
+  pushTimer = setTimeout(pushNow, 1200);
 }
 async function pushNow() {
   if (!settings.syncUrl) return;
@@ -11043,9 +11093,9 @@ async function pushNow() {
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ key: settings.syncKey, records: getRecords() })
     });
-    setSyncState('آخر مزامنة: ' + hhmm(new Date().toISOString()));
+    setSyncState('آخر مزامنة: ' + hhmm(new Date().toISOString()), 'on');
   } catch (e) {
-    setSyncState('المزامنة مش شغالة دلوقتي، البيانات محفوظة على الجهاز وهتترفع لما النت يرجع.');
+    setSyncState('المزامنة مش شغالة دلوقتي، البيانات محفوظة على الجهاز وهتترفع لما النت يرجع.', 'off');
   }
 }
 async function pullNow(silent) {
@@ -11058,9 +11108,9 @@ async function pullNow(silent) {
     const added = mergeRecords(recs);
     renderAll();
     if (!silent) toast(added ? ('نزل ' + added + ' تسجيل جديد') : 'كل حاجة متزامنة');
-    setSyncState('آخر مزامنة: ' + hhmm(new Date().toISOString()) + (added ? ' (جديد: ' + added + ')' : ''));
+    setSyncState('آخر مزامنة: ' + hhmm(new Date().toISOString()) + (added ? ' (جديد: ' + added + ')' : ''), 'on');
   } catch (e) {
-    setSyncState('مش قادر أوصل لخدمة المزامنة. البيانات محفوظة على الجهاز.');
+    setSyncState('مش قادر أوصل لخدمة المزامنة. البيانات محفوظة على الجهاز.', 'off');
   }
 }
 
@@ -11072,11 +11122,20 @@ function switchTab(name) {
   });
   if (name !== 'scan') stopCam();
   renderAll();
-  if (name === 'reports' && window.renderReports) renderReports();
+  if (name === 'reports') {
+    const locked = settings.reportsLocked && sessionStorage.getItem(AKEY) !== '1';
+    $('repLock').classList.toggle('hidden', !locked);
+    $('repBox').classList.toggle('hidden', locked);
+    if (!locked && window.renderReports) renderReports();
+  }
 }
 
-function init() {
+async function init() {
   applySchool();
+  if (!settings.adminHash) {
+    settings.adminHash = await sha256(settings.adminCode || DEFAULT_ADMIN_CODE);
+    saveSettings(settings);
+  }
   const savedTheme = new URLSearchParams(location.search).get('theme') || localStorage.getItem('hudoor.theme') || 'light';
   setTheme(savedTheme);
 
@@ -11109,19 +11168,39 @@ function init() {
     $('setPin').checked = !!settings.requirePin;
     $('setSync').value = settings.syncUrl || '';
     $('setSyncKey').value = settings.syncKey || '';
+    if ($('setReportsLock')) $('setReportsLock').checked = settings.reportsLocked !== false;
+    if ($('setDevice')) $('setDevice').value = settings.deviceName || deviceId();
     const wd = (settings.workdays && settings.workdays.length) ? settings.workdays : [0, 1, 2, 3, 4];
     document.querySelectorAll('#workdaysBox input[data-d]').forEach(cb => { cb.checked = wd.indexOf(+cb.dataset.d) > -1; });
   }
 
-  $('unlockBtn').addEventListener('click', () => {
-    if ($('adminCodeInput').value === String(settings.adminCode)) {
-      sessionStorage.setItem(AKEY, '1');
-      $('lockBox').classList.add('hidden');
-      $('adminBox').classList.remove('hidden');
-      fillSettingsForm();
-    } else {
+  async function openAdmin() {
+    sessionStorage.setItem(AKEY, '1');
+    $('lockBox').classList.add('hidden');
+    $('adminBox').classList.remove('hidden');
+    fillSettingsForm();
+    $('defaultCodeWarn').classList.toggle('hidden', settings.adminHash !== await sha256(DEFAULT_ADMIN_CODE));
+  }
+
+  $('unlockBtn').addEventListener('click', async () => {
+    const h = await sha256($('adminCodeInput').value.trim());
+    if (h === settings.adminHash) { await openAdmin(); }
+    else {
       $('lockMsg').textContent = 'الكود غلط. جرب تاني.';
       $('adminCodeInput').value = '';
+    }
+  });
+
+  $('repUnlock').addEventListener('click', async () => {
+    const h = await sha256($('repCode').value.trim());
+    if (h === settings.adminHash) {
+      sessionStorage.setItem(AKEY, '1');
+      $('repLock').classList.add('hidden');
+      $('repBox').classList.remove('hidden');
+      if (window.renderReports) renderReports();
+    } else {
+      $('repMsg').textContent = 'الكود غلط. جرب تاني.';
+      $('repCode').value = '';
     }
   });
   $('adminCodeInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('unlockBtn').click(); });
@@ -11134,20 +11213,28 @@ function init() {
   if (sessionStorage.getItem(AKEY) === '1') {
     $('lockBox').classList.add('hidden');
     $('adminBox').classList.remove('hidden');
+    $('defaultCodeWarn').classList.toggle('hidden', settings.adminHash !== await sha256(DEFAULT_ADMIN_CODE));
   }
 
-  $('saveSettings').addEventListener('click', () => {
+  $('saveSettings').addEventListener('click', async () => {
     const s = loadSettings();
     s.schoolName = $('setSchool').value.trim() || 'المدرسة';
     s.lateAfter = $('setLate').value || '08:15';
     s.requirePin = $('setPin').checked;
+    if ($('setReportsLock')) s.reportsLocked = $('setReportsLock').checked;
+    if ($('setDevice')) { s.deviceName = $('setDevice').value.trim(); localStorage.setItem('hudoor.device', s.deviceName || deviceId()); }
     const wd = [];
     document.querySelectorAll('#workdaysBox input[data-d]').forEach(cb => { if (cb.checked) wd.push(+cb.dataset.d); });
     if (wd.length) s.workdays = wd;
     const nc = $('setCode').value.trim();
-    if (nc) s.adminCode = nc;
+    if (nc) {
+      if (nc.length < 4) { toast('الكود لازم ٤ أرقام أو أكتر'); return; }
+      s.adminHash = await sha256(nc);
+      delete s.adminCode;
+    }
     saveSettings(s);
     $('setCode').value = '';
+    $('defaultCodeWarn').classList.toggle('hidden', s.adminHash !== await sha256(DEFAULT_ADMIN_CODE));
     toast('اتحفظت الإعدادات');
     renderAll();
   });
@@ -11186,9 +11273,10 @@ function init() {
   const qtab = qp.get('tab');
   if (qtab && ['scan', 'log', 'reports', 'admin'].indexOf(qtab) > -1) switchTab(qtab);
   setSyncState(settings.syncUrl ? 'المزامنة متظبطة. بجرب الاتصال...' : 'المزامنة مقفولة. البيانات محفوظة على الموبايل ده بس.');
-  if (settings.syncUrl) { pullNow(true); }
-  setInterval(() => { if (settings.syncUrl) pullNow(true); }, 30000);
+  if (settings.syncUrl) { pullNow(true).then(pushNow); }
+  setInterval(() => { if (settings.syncUrl && document.visibilityState === 'visible') pullNow(true); }, 15000);
   window.addEventListener('focus', () => { if (settings.syncUrl) pullNow(true); });
+  window.addEventListener('online', () => { if (settings.syncUrl) { pullNow(true); pushNow(); } });
 }
 
 if ('serviceWorker' in navigator) {
