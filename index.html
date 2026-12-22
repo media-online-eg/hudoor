@@ -10681,6 +10681,7 @@ const DEFAULTS = {
   dayStart: '07:00',
   lateAfter: '07:30',
   absentAfter: '08:30',
+  dayEnd: '14:00',
   requirePin: false,
   syncUrl: '',
   syncKey: '',
@@ -10805,6 +10806,8 @@ function hhmmToMin(v, def) {
 function dayStartLimit() { return hhmmToMin(settings.dayStart, '07:00'); }
 function lateLimit() { return hhmmToMin(settings.lateAfter, '07:30'); }
 function absentLimit() { return hhmmToMin(settings.absentAfter, '08:30'); }
+function dayEndLimit() { return hhmmToMin(settings.dayEnd, '14:00'); }
+function dayOver(dateStr) { return dateStr < todayStr() || (dateStr === todayStr() && nowMin() >= dayEndLimit()); }
 
 /* ================== حسابات اليوم ================== */
 const EKEY = 'hudoor.employees.v1';
@@ -11879,11 +11882,12 @@ function dailyRows(dateStr) {
     const recs = dayRecords(dateStr, e.code);
     const firstIn = recs.filter(function (r) { return r.type === 'in'; })[0];
     if (firstIn) delay = Math.max(0, minutesOf(firstIn.ts) - lateLimit());
+    if (kind === 'bad') delay = 0;
     let kind = d.kind, status = d.status;
     if (kind === 'future' && dateStr <= todayStr()) { kind = 'bad'; status = 'غائب'; }
     let note = '';
     if (kind === 'bad') note = d.in ? 'حضر بعد حد الغياب' : 'بدون إخطار';
-    else if (d.missingOut) note = 'ناقص انصراف';
+    else if (d.missingOut && dayOver(dateStr)) note = 'ناقص انصراف';
     else if (d.kind === 'off') {
       const onLeave = dayRecords(dateStr, e.code).some(function (r) { return r.type === 'leave'; });
       if (onLeave) note = 'إجازة معتمدة';
@@ -11913,7 +11917,7 @@ function dailySheetHtml(dateStr) {
     return '<tr class="ds-' + cls + '"><td>' + arNum(r.n) + '</td><td class="ds-name">' + r.name + '</td><td>' + r.job + '</td>' +
       '<td data-latin>' + r.in + '</td><td data-latin>' + r.out + '</td>' +
       '<td><span class="ds-st ds-' + cls + '">' + r.status + '</span></td>' +
-      '<td>' + (r.delay ? arNum(r.delay) : '٠') + '</td>' +
+      '<td>' + (r.kind === 'bad' ? '—' : (r.delay ? arNum(r.delay) : '٠')) + '</td>' +
       '<td>' + (r.hours ? arNum(Math.round(r.hours * 10) / 10) : '—') + '</td>' +
       '<td class="ds-note">' + r.note + '</td></tr>';
   }).join('');
@@ -11951,7 +11955,7 @@ function exportDailySheet(dateStr) {
   const rows = dailyRows(d);
   const lines = [['م', 'الاسم', 'الوظيفة', 'وقت الحضور', 'وقت الانصراف', 'الحالة', 'دقايق التأخير', 'ساعات العمل', 'ملاحظات'].map(csvEscape).join(',')];
   rows.forEach(function (r) {
-    lines.push([r.n, r.name, r.job, r.in, r.out, r.status, r.delay, r.hours ? (Math.round(r.hours * 10) / 10) : '', r.note].map(csvEscape).join(','));
+    lines.push([r.n, r.name, r.job, r.in, r.out, r.status, r.kind === 'bad' ? '—' : r.delay, r.hours ? (Math.round(r.hours * 10) / 10) : '', r.note].map(csvEscape).join(','));
   });
   lines.push('');
   const c = { ok: 0, late: 0, bad: 0, off: 0 };
