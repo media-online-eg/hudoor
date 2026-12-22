@@ -244,6 +244,10 @@ td.name{font-weight:700;text-align:right}
 .datebox{position:relative;display:inline-flex;align-items:center;justify-content:center;padding:11px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer}
 .datebox > span{font-weight:700}
 .datebox input[type=date]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
+
+td.time{font-size:15px;font-weight:700;letter-spacing:.5px;white-space:nowrap}
+td .sub{font-size:11px;color:var(--muted);margin-top:2px;font-weight:600}
+.stat b{font-size:26px;letter-spacing:.5px}
 </style>
 </head>
 <body>
@@ -11063,7 +11067,8 @@ function renderToday() {
     else if (d.kind === 'bad') cls = 'warn';
     else if (d.kind === 'ok') cls = 'ok';
     return '<tr><td class="name">' + e.name + '</td><td class="muted">' + e.job + '</td>' +
-      '<td><span class="tag t-' + cls + '">' + label + '</span></td>' +
+      '<td><span class="tag t-' + cls + '">' + label + '</span>' +
+        ((d.kind === 'bad' && d.in) ? '<div class="sub">حضر بعد حد الغياب</div>' : '') + '</td>' +
       '<td class="time">' + (st.firstIn ? hhmm24(st.firstIn.ts) : '—') + '</td>' +
       '<td class="time">' + (st.lastOut ? hhmm24(st.lastOut.ts) : '—') + '</td></tr>';
   }).join('');
@@ -11098,10 +11103,12 @@ function renderPresent() {
   } else {
     box.innerHTML = inside.map(e => '<span class="chip">' + e.name + '</span>').join('');
   }
-  $('statPresent').textContent = inside.length;
-  $('statScans').textContent = dayRecords(day).filter(r => r.type !== 'leave').length;
+  const scansN = dayRecords(day).filter(r => r.type !== 'leave').length;
+  const w = (n) => (typeof arWords === 'function' ? arWords(n) : String(n));
+  $('statPresent').textContent = inside.length + ' ' + w(inside.length);
+  $('statScans').textContent = scansN + ' ' + w(scansN);
   const late = employees().filter(e => dayDetail(e.code, day).kind === 'late').length;
-  $('statLate').textContent = late;
+  $('statLate').textContent = late + ' ' + w(late);
 }
 
 function renderLog() {
