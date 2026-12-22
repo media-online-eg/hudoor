@@ -11092,10 +11092,7 @@ function renderPresent() {
   }
   $('statPresent').textContent = inside.length;
   $('statScans').textContent = dayRecords(day).filter(r => r.type !== 'leave').length;
-  const late = employees().filter(e => {
-    const st = stateOf(e.code, day);
-    return st.firstIn && minutesOf(st.firstIn.ts) > lateLimit();
-  }).length;
+  const late = employees().filter(e => dayDetail(e.code, day).kind === 'late').length;
   $('statLate').textContent = late;
 }
 
@@ -11119,10 +11116,7 @@ function renderAdmin() {
   const inside = presentNow(day);
   $('aPresent').textContent = inside.length;
   $('aAbsent').textContent = employees().length - inside.length;
-  const late = employees().filter(e => {
-    const st = stateOf(e.code, day);
-    return st.firstIn && minutesOf(st.firstIn.ts) > lateLimit();
-  }).length;
+  const late = employees().filter(e => dayDetail(e.code, day).kind === 'late').length;
   $('aLate').textContent = late;
 
   const recs = dayRecords(day).slice().reverse();
