@@ -220,6 +220,7 @@ tr.st-zero td:last-child{font-weight:700;color:var(--brand2)}
 .ds-sum{display:flex;gap:3mm;margin-top:3.5mm}
 .ds-sum div{flex:1;border:1px solid #dbe4ea;border-radius:2.5mm;padding:2mm;text-align:center;background:#f9fbfc}
 .ds-sum b{display:block;font-size:13pt;line-height:1.2;color:#0d3b4f}
+.ds-sum b .ds-w{font-style:normal;font-size:8.4pt;font-weight:400;color:#5d7180;margin-right:2mm}
 .ds-sum span{font-size:8.6pt;color:#5d7180}
 .ds-sign{display:flex;justify-content:space-between;margin-top:6mm;font-size:9.4pt;color:#3d5566}
 .ds-sign div{text-align:center;width:30%}
@@ -11825,11 +11826,11 @@ function dailySheetHtml(dateStr) {
     '<table class="ds-table"><thead><tr><th>م</th><th>الاسم</th><th>الوظيفة</th><th>وقت الحضور</th><th>وقت الانصراف</th><th>الحالة</th><th>دقايق التأخير</th><th>ساعات العمل</th><th>ملاحظات</th></tr></thead><tbody>' +
     body + '</tbody></table>' +
     '<div class="ds-sum">' +
-    '<div><b>' + arNum(c.ok) + '</b><span>عدد الحاضرين</span></div>' +
-    '<div><b>' + arNum(c.late) + '</b><span>المتأخرين</span></div>' +
-    '<div><b>' + arNum(c.bad) + '</b><span>الغايبين</span></div>' +
-    '<div><b>' + arNum(c.off) + '</b><span>الإجازات</span></div>' +
-    '<div><b>' + arNum(rows.length) + '</b><span>إجمالي الموظفين</span></div></div>' +
+    '<div><b>' + arNum(c.ok) + '<i class="ds-w">' + arWords(c.ok) + '</i></b><span>عدد الحاضرين</span></div>' +
+    '<div><b>' + arNum(c.late) + '<i class="ds-w">' + arWords(c.late) + '</i></b><span>المتأخرين</span></div>' +
+    '<div><b>' + arNum(c.bad) + '<i class="ds-w">' + arWords(c.bad) + '</i></b><span>الغايبين</span></div>' +
+    '<div><b>' + arNum(c.off) + '<i class="ds-w">' + arWords(c.off) + '</i></b><span>الإجازات</span></div>' +
+    '<div><b>' + arNum(rows.length) + '<i class="ds-w">' + arWords(rows.length) + '</i></b><span>إجمالي الموظفين</span></div></div>' +
     '<div class="ds-check">المجموع: ' + arNum(c.ok + c.late + c.bad + c.off) + ' من ' + arNum(rows.length) + ' موظف</div>' +
     '<div class="ds-check ds-words">' + arWords(c.ok) + ' حاضرين، و' + arWords(c.late) + ' متأخر، و' + arWords(c.bad) + ' غايب، و' + arWords(c.off) + ' إجازة.</div>' +
     '<div class="ds-sign"><div>شؤون العاملين<div class="ds-line"></div></div><div>وكيل المدرسة<div class="ds-line"></div></div><div>مدير المدرسة<div class="ds-line"></div></div></div>' +
