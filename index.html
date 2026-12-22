@@ -240,6 +240,10 @@ html[data-theme="dark"] .tag.t-wait{background:#16262f;color:#9db3c0}
 .tag.t-done{background:#e8eef3;color:#3d5566}
 html[data-theme="dark"] .tag.t-done{background:#1b2f3a;color:#c3d4de}
 td.name{font-weight:700;text-align:right}
+
+.datebox{position:relative;display:inline-flex;align-items:center;justify-content:center;padding:11px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer}
+.datebox > span{font-weight:700}
+.datebox input[type=date]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
 </style>
 </head>
 <body>
@@ -329,7 +333,7 @@ td.name{font-weight:700;text-align:right}
     <h2>كشف الحضور اليومي</h2>
     <div class="muted" style="margin-bottom:8px">ورقة واحدة A4 أفقي بكل الموظفين، بترويسة المدرسة والتوقيعات.</div>
     <div class="row">
-      <input type="date" id="sheetDate" data-latin style="flex:1;min-width:150px"><span class="muted" id="sheetDateAr" style="align-self:center"></span>
+      <span class="datebox" style="flex:1;min-width:150px"><span id="sheetDateAr">—</span><input type="date" id="sheetDate" data-latin aria-label="تاريخ الكشف"></span>
       <button class="btn primary small" id="printSheet">طباعة الكشف</button>
       <button class="btn small" id="exportSheet">Excel</button>
     </div>
@@ -445,7 +449,7 @@ td.name{font-weight:700;text-align:right}
       </div>
       <div class="row" style="margin:6px 0 10px">
         <select id="leaveEmp" style="flex:2;min-width:150px"></select>
-        <input type="date" id="leaveDate" data-latin style="flex:1;min-width:140px">
+        <span class="datebox" style="flex:1;min-width:140px"><span id="leaveDateAr">—</span><input type="date" id="leaveDate" data-latin aria-label="تاريخ الإجازة"></span>
         <button class="btn small" id="addLeaveBtn">تسجيل إجازة</button>
       </div>
       <div id="empTable"></div>
@@ -478,7 +482,7 @@ td.name{font-weight:700;text-align:right}
       </label>
       <div class="field"><span>أيام التعطيل الرسمية (بتظهر «إجازة» وبتتحسب صفر)</span>
         <div class="row">
-          <input type="date" id="holDate" data-latin style="flex:1;min-width:150px">
+          <span class="datebox" style="flex:1;min-width:150px"><span id="holDateAr">—</span><input type="date" id="holDate" data-latin aria-label="تاريخ العطلة"></span>
           <input id="holName" placeholder="اسم العطلة (اختياري)" style="flex:1;min-width:120px">
           <button class="btn small" id="addHol">إضافة</button>
         </div>
@@ -11924,12 +11928,19 @@ function exportDailySheet(dateStr) {
 function initDailySheet() {
   if (!$('sheetDate')) return;
   $('sheetDate').value = dayKey();
-  function syncSheetDateAr() {
-    const v = $('sheetDate').value;
-    if ($('sheetDateAr')) $('sheetDateAr').textContent = v ? arabicDate(v) : '';
+  if ($('leaveDate')) $('leaveDate').value = dayKey();
+  if ($('holDate')) $('holDate').value = dayKey();
+  function syncAr(inputId, labelId) {
+    const i = $(inputId), l = $(labelId);
+    if (!i || !l) return;
+    const paint = function () { l.textContent = i.value ? arabicDate(i.value) : 'اختار التاريخ'; arize(l); };
+    paint();
+    i.addEventListener('change', paint);
+    i.addEventListener('input', paint);
   }
-  syncSheetDateAr();
-  $('sheetDate').addEventListener('change', syncSheetDateAr);
+  syncAr('sheetDate', 'sheetDateAr');
+  syncAr('leaveDate', 'leaveDateAr');
+  syncAr('holDate', 'holDateAr');
   $('printSheet').addEventListener('click', function () { printDailySheet(); });
   $('exportSheet').addEventListener('click', function () { exportDailySheet(); });
 }
