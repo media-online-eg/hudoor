@@ -11702,7 +11702,7 @@ function summaryHtml(s) {
 function dailyTableHtml(rows) {
   return '<div class="scrollx"><table><thead><tr><th>التاريخ</th><th>اليوم</th><th>حضور</th><th>انصراف</th><th>ساعات</th><th>الحالة</th></tr></thead><tbody>' +
     rows.map(r => '<tr class="st-' + r.kind + '"><td class="time">' + r.date.slice(5).split('-').reverse().join('/') + '</td><td>' + r.day + '</td>' +
-      '<td class="time">' + (r.in || '') + '</td><td class="time">' + (r.out || '') + '</td>' +
+      '<td class="time" data-latin>' + (r.in || '') + '</td><td class="time" data-latin>' + (r.out || '') + '</td>' +
       '<td class="time">' + (r.hours ? (Math.round(r.hours * 10) / 10) : '') + '</td>' +
       '<td><span class="tag ' + (r.kind === 'ok' ? 'in' : r.kind === 'late' ? 'late' : r.kind === 'warn' ? 'out' : r.kind === 'bad' ? 'late' : r.kind === 'zero' ? 'off' : '') + '">' + r.status + '</span></td></tr>').join('') +
     '</tbody></table></div>';
