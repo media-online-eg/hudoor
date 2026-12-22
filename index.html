@@ -321,15 +321,15 @@ td.name{font-weight:700;text-align:right}
   </div>
 
   <div class="stat" style="margin-bottom:12px">
-    <div><b id="statPresent">0</b><span>حاضر دلوقتي</span></div>
-    <div><b id="statScans">0</b><span>عمليات النهاردة</span></div>
+    <div><b id="statPresent">0</b><span>حاضر ومتأخر دلوقتي</span></div>
+    <div><b id="statScans">0</b><span>حركات النهاردة</span></div>
     <div><b id="statLate">0</b><span>متأخر النهاردة</span></div>
   </div>
   <div class="card">
     <h2>كشف الحضور اليومي</h2>
     <div class="muted" style="margin-bottom:8px">ورقة واحدة A4 أفقي بكل الموظفين، بترويسة المدرسة والتوقيعات.</div>
     <div class="row">
-      <input type="date" id="sheetDate" style="flex:1;min-width:150px">
+      <input type="date" id="sheetDate" data-latin style="flex:1;min-width:150px"><span class="muted" id="sheetDateAr" style="align-self:center"></span>
       <button class="btn primary small" id="printSheet">طباعة الكشف</button>
       <button class="btn small" id="exportSheet">Excel</button>
     </div>
@@ -403,7 +403,7 @@ td.name{font-weight:700;text-align:right}
 
   <div id="adminBox" class="hidden">
     <div class="stat" style="margin-bottom:12px">
-      <div><b id="aPresent">0</b><span>حاضر دلوقتي</span></div>
+      <div><b id="aPresent">0</b><span>حاضر ومتأخر دلوقتي</span></div>
       <div><b id="aAbsent">0</b><span>لسه مجاش</span></div>
       <div><b id="aLate">0</b><span>متأخر</span></div>
     </div>
@@ -445,7 +445,7 @@ td.name{font-weight:700;text-align:right}
       </div>
       <div class="row" style="margin:6px 0 10px">
         <select id="leaveEmp" style="flex:2;min-width:150px"></select>
-        <input type="date" id="leaveDate" style="flex:1;min-width:140px">
+        <input type="date" id="leaveDate" data-latin style="flex:1;min-width:140px">
         <button class="btn small" id="addLeaveBtn">تسجيل إجازة</button>
       </div>
       <div id="empTable"></div>
@@ -478,7 +478,7 @@ td.name{font-weight:700;text-align:right}
       </label>
       <div class="field"><span>أيام التعطيل الرسمية (بتظهر «إجازة» وبتتحسب صفر)</span>
         <div class="row">
-          <input type="date" id="holDate" style="flex:1;min-width:150px">
+          <input type="date" id="holDate" data-latin style="flex:1;min-width:150px">
           <input id="holName" placeholder="اسم العطلة (اختياري)" style="flex:1;min-width:120px">
           <button class="btn small" id="addHol">إضافة</button>
         </div>
@@ -10743,6 +10743,24 @@ function hhmm(iso) {
   let h12 = h % 12; if (h12 === 0) h12 = 12;
   return h12 + ':' + pad(m) + ' ' + ap;
 }
+/* ================== أرقام عربية ================== */
+function arDigits(s) {
+  return String(s).replace(/[0-9]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[+d]; });
+}
+function arize(root) {
+  const el = root || document.body;
+  if (!el) return;
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null);
+  const nodes = [];
+  let n;
+  while ((n = walker.nextNode())) nodes.push(n);
+  nodes.forEach(function (t) {
+    const pe = t.parentElement;
+    if (pe && pe.closest('[data-latin],input,textarea,script,style')) return;
+    if (/[0-9]/.test(t.nodeValue)) t.nodeValue = arDigits(t.nodeValue);
+  });
+}
+
 function hhmm24(iso) {
   const d = new Date(iso);
   return pad(d.getHours()) + ':' + pad(d.getMinutes());
@@ -11034,6 +11052,7 @@ function renderToday() {
 }
 
 function renderAll() {
+  setTimeout(function () { arize(document.body); }, 0);
   renderToday();
   renderPresent();
   renderLog();
@@ -11045,6 +11064,7 @@ function renderPresent() {
   const day = dayKey();
   const inside = presentNow(day);
   $('presentCount').textContent = inside.length + ' من ' + employees().length;
+  arize($('presentCount').parentElement);
   const box = $('presentList');
   if (!inside.length) {
     box.innerHTML = '<span class="chip empty">مفيش حد سجل حضور لسه النهاردة</span>';
@@ -11052,7 +11072,7 @@ function renderPresent() {
     box.innerHTML = inside.map(e => '<span class="chip">' + e.name + '</span>').join('');
   }
   $('statPresent').textContent = inside.length;
-  $('statScans').textContent = dayRecords(day).length;
+  $('statScans').textContent = dayRecords(day).filter(r => r.type !== 'leave').length;
   const late = employees().filter(e => {
     const st = stateOf(e.code, day);
     return st.firstIn && minutesOf(st.firstIn.ts) > lateLimit();
@@ -11120,7 +11140,7 @@ function renderEmployees() {
     if (cur) $('leaveEmp').value = cur;
   }
   $('empTable').innerHTML = '<table><thead><tr><th>الكود</th><th>الاسم</th><th>الوظيفة</th><th>الرقم السري</th><th></th></tr></thead><tbody>' +
-    list.map(e => '<tr><td class="time">' + e.code + '</td><td>' + e.name + '</td><td class="muted">' + e.job + '</td><td class="time">' + e.pin + '</td>' +
+    list.map(e => '<tr><td class="time" data-latin>' + e.code + '</td><td>' + e.name + '</td><td class="muted">' + e.job + '</td><td class="time">' + e.pin + '</td>' +
       '<td><button class="del" data-emp="' + e.code + '">حذف</button></td></tr>').join('') +
     '</tbody></table>';
   $('empTable').querySelectorAll('[data-emp]').forEach(b => {
@@ -11593,6 +11613,7 @@ function renderReports() {
   $('periodLabel').textContent = r.label;
   $('periodType').value = REPORTS.type;
   if (REPORTS.code) renderEmpDetail(); else renderEmpList();
+  arize($('tab-reports'));
 }
 
 function renderEmpList() {
@@ -11604,7 +11625,7 @@ function renderEmpList() {
     const rows = rowsFor(e.code, r.start, r.end);
     const s = summarize(rows);
     return '<div class="emprow" data-code="' + e.code + '">' +
-      '<div class="emprow-main"><strong>' + e.name + '</strong><div class="muted">' + e.job + ' · ' + e.code + '</div></div>' +
+      '<div class="emprow-main"><strong>' + e.name + '</strong><div class="muted">' + e.job + ' · <span data-latin>' + e.code + '</span></div></div>' +
       '<div class="emprow-nums">' +
       '<span>حضور <b>' + s.days + '</b></span>' +
       '<span>تأخير <b>' + s.late + '</b></span>' +
@@ -11619,7 +11640,7 @@ function renderEmpList() {
 
 function empHeaderHtml(emp, r) {
   return '<div class="emphead"><div class="empname">' + emp.name + '</div>' +
-    '<div class="muted">' + emp.job + ' · ' + emp.code + '</div>' +
+    '<div class="muted">' + emp.job + ' · <span data-latin>' + emp.code + '</span></div>' +
     '<div class="muted">' + r.label + '</div></div>';
 }
 
@@ -11680,7 +11701,7 @@ function printEmployee(code, r) {
   const rows = rowsFor(code, r.start, r.end);
   const s = summarize(rows);
   let html = printHeaderHtml('تقرير حضور وانصراف');
-  html += '<p style="font-size:13px;margin:4px 0">الموظف: <b>' + emp.name + '</b> · ' + emp.job + ' · ' + emp.code + '</p>';
+  html += '<p style="font-size:13px;margin:4px 0">الموظف: <b>' + emp.name + '</b> · ' + emp.job + ' · <span data-latin>' + emp.code + '</span></p>';
   html += '<p style="font-size:13px;margin:4px 0">الفترة: <b>' + r.label + '</b></p>';
   html += '<p style="font-size:13px;margin:4px 0">إجمالي الأيام: ' + s.total + ' · حضور: ' + s.days + ' · إجازة (صفر): ' + s.off + ' · غياب: ' + s.absent + ' · تأخير: ' + s.late + ' · ناقص انصراف: ' + s.missing + ' · مجموع الساعات: ' + s.hours + ' · عدد السبتات: ' + s.saturdays + ' · ساعات السبت: ' + s.satHours + '</p>';
   html += '<table border="1" cellspacing="0" cellpadding="5" style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr><th>التاريخ</th><th>اليوم</th><th>حضور</th><th>انصراف</th><th>ساعات</th><th>الحالة</th></tr></thead><tbody>' +
@@ -11903,6 +11924,12 @@ function exportDailySheet(dateStr) {
 function initDailySheet() {
   if (!$('sheetDate')) return;
   $('sheetDate').value = dayKey();
+  function syncSheetDateAr() {
+    const v = $('sheetDate').value;
+    if ($('sheetDateAr')) $('sheetDateAr').textContent = v ? arabicDate(v) : '';
+  }
+  syncSheetDateAr();
+  $('sheetDate').addEventListener('change', syncSheetDateAr);
   $('printSheet').addEventListener('click', function () { printDailySheet(); });
   $('exportSheet').addEventListener('click', function () { exportDailySheet(); });
 }
