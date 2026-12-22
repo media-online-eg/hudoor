@@ -11929,7 +11929,7 @@ function dailySheetHtml(dateStr) {
     '<div class="ds-l3">' + (settings.schoolName || 'مدرسة أبوسلطان النموذجية') + '</div></div>' +
     '<div class="ds-logo ds-logo2">شعار</div></div>' +
     '<div class="ds-title">كشف الحضور والانصراف اليومي</div>' +
-    '<div class="ds-meta"><span>اليوم: ' + dayName(dateStr) + '</span><span>التاريخ: ' + arNum(dateStr.split('-').reverse().join('/')) + '</span><span>إجمالي الموظفين: ' + arNum(rows.length) + '</span></div>' +
+    '<div class="ds-meta"><span>اليوم: ' + dayName(dateStr) + '</span><span>التاريخ: ' + arNum(dateStr.split('-').reverse().join('/')) + '</span><span>إجمالي الموظفين: ' + arNum(rows.length) + ' (' + arWords(rows.length) + ')</span></div>' +
     '<table class="ds-table"><thead><tr><th>م</th><th>الاسم</th><th>الوظيفة</th><th>وقت الحضور</th><th>وقت الانصراف</th><th>الحالة</th><th>دقايق التأخير</th><th>ساعات العمل</th><th>ملاحظات</th></tr></thead><tbody>' +
     body + '</tbody></table>' +
     '<div class="ds-sum">' +
