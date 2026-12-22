@@ -229,6 +229,17 @@ tr.st-zero td:last-child{font-weight:700;color:var(--brand2)}
 
 .ds-check{margin-top:1.5mm;text-align:center;font-size:8.8pt;color:#3d5566}
 .ds-words{margin-top:0.5mm;color:#5d7180;font-size:8.4pt}
+
+.tag.t-ok{background:var(--okbg);color:var(--ok)}
+.tag.t-late{background:var(--warnbg);color:var(--warn)}
+.tag.t-warn{background:var(--badbg);color:var(--bad)}
+.tag.t-off{background:#eef3f6;color:#5d7180}
+html[data-theme="dark"] .tag.t-off{background:#16262f;color:#9db3c0}
+.tag.t-wait{background:#eef3f6;color:#5d7180}
+html[data-theme="dark"] .tag.t-wait{background:#16262f;color:#9db3c0}
+.tag.t-done{background:#e8eef3;color:#3d5566}
+html[data-theme="dark"] .tag.t-done{background:#1b2f3a;color:#c3d4de}
+td.name{font-weight:700;text-align:right}
 </style>
 </head>
 <body>
@@ -245,7 +256,7 @@ tr.st-zero td:last-child{font-weight:700;color:var(--brand2)}
 
 <nav class="tabs">
   <button data-tab="scan" class="active">تسجيل</button>
-  <button data-tab="log">سجل اليوم</button>
+  <button data-tab="log">حضور اليوم</button>
   <button data-tab="reports">التقارير</button>
   <button data-tab="admin">الإدارة</button>
 </nav>
@@ -301,6 +312,14 @@ tr.st-zero td:last-child{font-weight:700;color:var(--brand2)}
 
 <!-- ============ سجل اليوم ============ -->
 <section id="tab-log" class="hidden">
+  <div class="card">
+    <div class="row between" style="margin-bottom:8px">
+      <h2 style="margin:0">حضور اليوم</h2>
+      <span class="muted" id="todayDate"></span>
+    </div>
+    <div id="todayList"></div>
+  </div>
+
   <div class="stat" style="margin-bottom:12px">
     <div><b id="statPresent">0</b><span>حاضر دلوقتي</span></div>
     <div><b id="statScans">0</b><span>عمليات النهاردة</span></div>
@@ -318,7 +337,7 @@ tr.st-zero td:last-child{font-weight:700;color:var(--brand2)}
 
   <div class="card">
     <div class="row between" style="margin-bottom:8px">
-      <h2 style="margin:0">سجل <span id="logDate"></span></h2>
+      <h2 style="margin:0">حركات اليوم <span id="logDate"></span></h2>
       <button class="btn small" id="exportDay">تصدير اليوم</button>
     </div>
     <div id="logTable"></div>
@@ -10640,7 +10659,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
 });</script>
 <script>const GAS_CODE = "var SECRET = 'حط-كلمة-السر-هنا';   // غيّرها لكلمة من اختيارك قبل النشر\nvar PROP = PropertiesService.getScriptProperties();\n\nfunction out(obj) {\n  return ContentService.createTextOutput(JSON.stringify(obj))\n    .setMimeType(ContentService.MimeType.JSON);\n}\n\nfunction sheetByName_(name, header) {\n  var id = PROP.getProperty('SHEET_ID');\n  var ss;\n  if (!id) {\n    ss = SpreadsheetApp.create('سجل الحضور والانصراف');\n    PROP.setProperty('SHEET_ID', ss.getId());\n    ss.getSheets()[0].setName('السجلات').appendRow(['id', 'code', 'ts', 'type', 'dev']);\n  } else {\n    ss = SpreadsheetApp.openById(id);\n  }\n  var sh = ss.getSheetByName(name);\n  if (!sh) {\n    sh = ss.insertSheet(name);\n    sh.appendRow(header);\n  }\n  return sh;\n}\n\nfunction recordsSheet_() { return sheetByName_('السجلات', ['id', 'code', 'ts', 'type', 'dev']); }\nfunction employeesSheet_() { return sheetByName_('الموظفون', ['code', 'name', 'job', 'pin', 'updatedAt']); }\n\nfunction readRecords() {\n  var v = recordsSheet_().getDataRange().getValues();\n  var rows = [];\n  for (var i = 1; i < v.length; i++) {\n    if (!v[i][0]) continue;\n    rows.push({ id: String(v[i][0]), code: String(v[i][1]), ts: String(v[i][2]), type: String(v[i][3]), dev: String(v[i][4] || '') });\n  }\n  return rows;\n}\n\nfunction readEmployees() {\n  var v = employeesSheet_().getDataRange().getValues();\n  var rows = [];\n  for (var i = 1; i < v.length; i++) {\n    if (!v[i][0]) continue;\n    rows.push({ code: String(v[i][0]), name: String(v[i][1]), job: String(v[i][2]), pin: String(v[i][3]), updatedAt: Number(v[i][4] || 0) });\n  }\n  return rows;\n}\n\nfunction guard(key) {\n  if (SECRET === 'حط-كلمة-السر-هنا') return { error: 'set_secret' };\n  if (String(key || '') !== SECRET) return { error: 'key' };\n  return null;\n}\n\nfunction doGet(e) {\n  var bad = guard(e.parameter.key);\n  if (bad) return out(bad);\n  return out({ ok: true, records: readRecords(), employees: readEmployees() });\n}\n\nfunction doPost(e) {\n  try {\n    var body = JSON.parse(e.postData.contents);\n    var bad = guard(body.key);\n    if (bad) return out(bad);\n\n    var sh = recordsSheet_();\n    var have = {};\n    readRecords().forEach(function (r) { have[r.id] = 1; });\n    var rows = [];\n    (body.records || []).forEach(function (r) {\n      if (!r || !r.id || have[r.id]) return;\n      have[r.id] = 1;\n      rows.push([r.id, r.code, r.ts, r.type, r.dev || '']);\n    });\n    if (rows.length) sh.getRange(sh.getLastRow() + 1, 1, rows.length, 5).setValues(rows);\n\n    var esh = employeesSheet_();\n    var current = {};\n    readEmployees().forEach(function (e) { current[e.code] = e; });\n    var newEmps = [];\n    (body.employees || []).forEach(function (e) {\n      if (!e || !e.code) return;\n      var old = current[e.code];\n      if (!old || Number(e.updatedAt || 0) > Number(old.updatedAt || 0)) {\n        newEmps.push([e.code, e.name || '', e.job || '', e.pin || '', Number(e.updatedAt || 0)]);\n        current[e.code] = e;\n      }\n    });\n    if (newEmps.length) {\n      // تحديث أو إضافة صف لكل موظف\n      var all = readEmployees();\n      var map = {};\n      all.forEach(function (e) { map[e.code] = e; });\n      newEmps.forEach(function (r) { map[r[0]] = { code: r[0], name: r[1], job: r[2], pin: r[3], updatedAt: r[4] }; });\n      var outRows = Object.keys(map).map(function (k) {\n        var e = map[k];\n        return [e.code, e.name, e.job, e.pin, e.updatedAt || 0];\n      });\n      esh.getRange(2, 1, Math.max(esh.getLastRow() - 1, 0) + 1, 5).clearContent();\n      if (outRows.length) esh.getRange(2, 1, outRows.length, 5).setValues(outRows);\n    }\n\n    return out({ ok: true, added: rows.length, records: readRecords(), employees: readEmployees() });\n  } catch (err) {\n    return out({ error: String(err) });\n  }\n}";
 /* ================== بيانات الموظفين التجريبية ================== */
-const BASE_EMPLOYEES = [{"code": "AS-1001", "name": "محمد عبد الرحمن", "job": "مدير المدرسة", "pin": "4812"}, {"code": "AS-1002", "name": "هدى السيد إبراهيم", "job": "وكيلة المرحلة", "pin": "7305"}, {"code": "AS-1003", "name": "أحمد مصطفى كامل", "job": "مدرس رياضيات", "pin": "2194"}, {"code": "AS-1004", "name": "فاطمة الزهراء محمود", "job": "مدرسة لغة عربية", "pin": "9061"}, {"code": "AS-1005", "name": "كريم إبراهيم سعد", "job": "أخصائي تكنولوجيا", "pin": "5837"}, {"code": "AS-1006", "name": "سارة محمود عبد الله", "job": "مدرسة إنجليزي", "pin": "6620"}, {"code": "AS-1007", "name": "عمرو حسن علي", "job": "أمن البوابة", "pin": "1748"}, {"code": "AS-1008", "name": "نجلاء عبد الله فتحي", "job": "إدارية شؤون العاملين", "pin": "3295"}];
+const BASE_EMPLOYEES = [{"code": "AS-2001", "name": "محمد عبد الرحمن", "job": "مدير", "pin": "4812"}, {"code": "AS-2002", "name": "أحمد مصطفى كامل", "job": "معلم", "pin": "2194"}, {"code": "AS-2003", "name": "سارة محمود عبد الله", "job": "أخصائية اجتماعية", "pin": "6620"}, {"code": "AS-2004", "name": "نجلاء عبد الله فتحي", "job": "إدارية", "pin": "3295"}, {"code": "AS-2005", "name": "أمينة حسن علي", "job": "عاملة", "pin": "1747"}];
 
 /* ================== تخزين ================== */
 const SKEY = 'hudoor.settings.v1';
@@ -10993,7 +11012,30 @@ function checkPin() {
   }
 }
 /* ================== رسم الشاشات ================== */
+function renderToday() {
+  const day = dayKey();
+  if ($('todayDate')) $('todayDate').textContent = arabicDate();
+  const box = $('todayList');
+  if (!box) return;
+  const rows = employees().map(function (e) {
+    const d = dayDetail(e.code, day);
+    const st = stateOf(e.code, day);
+    let label = 'لسه مجاش', cls = 'wait';
+    if (d.kind === 'off') { label = 'إجازة'; cls = 'off'; }
+    else if (d.missingOut) { label = 'ناقص انصراف'; cls = 'warn'; }
+    else if (st.inside) { label = (d.kind === 'late') ? 'متأخر' : 'حاضر'; cls = (d.kind === 'late') ? 'late' : 'ok'; }
+    else if (st.lastOut && st.lastIn) { label = 'انصرف'; cls = 'done'; }
+    else if (st.lastIn) { label = 'حاضر'; cls = 'ok'; }
+    return '<tr><td class="name">' + e.name + '</td><td class="muted">' + e.job + '</td>' +
+      '<td><span class="tag t-' + cls + '">' + label + '</span></td>' +
+      '<td class="time">' + (st.firstIn ? hhmm24(st.firstIn.ts) : '—') + '</td>' +
+      '<td class="time">' + (st.lastOut ? hhmm24(st.lastOut.ts) : '—') + '</td></tr>';
+  }).join('');
+  box.innerHTML = '<div class="scrollx"><table><thead><tr><th>الاسم</th><th>الوظيفة</th><th>الحالة</th><th>الحضور</th><th>الانصراف</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+}
+
 function renderAll() {
+  renderToday();
   renderPresent();
   renderLog();
   renderAdmin();
