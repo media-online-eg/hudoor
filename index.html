@@ -11560,13 +11560,15 @@ function dayDetail(code, s) {
     missingOut = true;
   }
   const late = firstIn ? minutesOf(firstIn.ts) > lateLimit() : false;
+  const beyondAbsent = firstIn ? minutesOf(firstIn.ts) > absentLimit() : false;
   const onLeave = recs.some(function (r) { return r.type === 'leave'; });
   const nowMin = (function () { const n = new Date(); return n.getHours() * 60 + n.getMinutes(); })();
   let status, kind = '';
   if (onLeave && !firstIn && !outs.length) {
     status = 'إجازة'; kind = 'off';
   } else if (recs.length) {
-    if (missingOut) { status = late ? 'متأخر' : 'حاضر'; kind = late ? 'late' : 'ok'; }
+    if (beyondAbsent) { status = 'غائب'; kind = 'bad'; }
+    else if (missingOut) { status = late ? 'متأخر' : 'حاضر'; kind = late ? 'late' : 'ok'; }
     else if (lastOut && new Date(lastOut.ts) > new Date(firstIn.ts)) { status = 'انصرف'; kind = late ? 'late' : 'ok'; }
     else { status = late ? 'متأخر' : 'حاضر'; kind = late ? 'late' : 'ok'; }
   } else if (isHoliday(s)) {
@@ -11585,7 +11587,7 @@ function dayDetail(code, s) {
   }
   return {
     date: s, day: dayName(s), in: firstIn ? hhmm24(firstIn.ts) : '', out: lastOut ? hhmm24(lastOut.ts) : '',
-    hours: hours, late: late, missingOut: missingOut, status: status, kind: kind,
+    hours: hours, late: late, beyondAbsent: beyondAbsent, missingOut: missingOut, status: status, kind: kind,
     present: !!(firstIn || outs.length)
   };
 }
@@ -11868,7 +11870,7 @@ function dailyRows(dateStr) {
     if (kind === 'future' && dateStr <= todayStr()) { kind = 'bad'; status = 'غائب'; }
     let note = '';
     if (d.missingOut) note = 'ناقص انصراف';
-    else if (kind === 'bad') note = 'بدون إخطار';
+    else if (kind === 'bad') note = d.in ? 'حضر بعد حد الغياب' : 'بدون إخطار';
     else if (d.kind === 'off') {
       const onLeave = dayRecords(dateStr, e.code).some(function (r) { return r.type === 'leave'; });
       if (onLeave) note = 'إجازة معتمدة';
