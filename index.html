@@ -11869,8 +11869,8 @@ function dailyRows(dateStr) {
     let kind = d.kind, status = d.status;
     if (kind === 'future' && dateStr <= todayStr()) { kind = 'bad'; status = 'غائب'; }
     let note = '';
-    if (d.missingOut) note = 'ناقص انصراف';
-    else if (kind === 'bad') note = d.in ? 'حضر بعد حد الغياب' : 'بدون إخطار';
+    if (kind === 'bad') note = d.in ? 'حضر بعد حد الغياب' : 'بدون إخطار';
+    else if (d.missingOut) note = 'ناقص انصراف';
     else if (d.kind === 'off') {
       const onLeave = dayRecords(dateStr, e.code).some(function (r) { return r.type === 'leave'; });
       if (onLeave) note = 'إجازة معتمدة';
@@ -11920,7 +11920,7 @@ function dailySheetHtml(dateStr) {
     '<div><b>' + arNum(c.bad) + '<i class="ds-w">' + arWords(c.bad) + '</i></b><span>الغايبين</span></div>' +
     '<div><b>' + arNum(c.off) + '<i class="ds-w">' + arWords(c.off) + '</i></b><span>الإجازات</span></div>' +
     '<div><b>' + arNum(rows.length) + '<i class="ds-w">' + arWords(rows.length) + '</i></b><span>إجمالي الموظفين</span></div></div>' +
-    '<div class="ds-check">المجموع: ' + arNum(c.ok + c.late + c.bad + c.off) + ' من ' + arNum(rows.length) + ' موظف</div>' +
+    '<div class="ds-check">المجموع: ' + arWords(c.ok + c.late + c.bad + c.off) + ' من ' + arWords(rows.length) + ' موظف</div>' +
     '<div class="ds-check ds-words">' + arWords(c.ok) + ' حاضرين، و' + arWords(c.late) + ' متأخر، و' + arWords(c.bad) + ' غايب، و' + arWords(c.off) + ' إجازة.</div>' +
     '<div class="ds-sign"><div>شؤون العاملين<div class="ds-line"></div></div><div>وكيل المدرسة<div class="ds-line"></div></div><div>مدير المدرسة<div class="ds-line"></div></div></div>' +
     '<div class="ds-foot">اتعمل بواسطة نظام الحضور والانصراف بالكارنيه</div></div>';
