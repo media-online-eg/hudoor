@@ -464,7 +464,8 @@ td.name{font-weight:700;text-align:right}
       <h2>الإعدادات</h2>
       <div id="defaultCodeWarn" class="warnbox hidden">لسه بتستخدم الكود الافتراضي 1234. غيّره قبل التشغيل الحقيقي، لأن أي حد يعرفه هيدخل على بيانات الموظفين.</div>
       <label class="field"><span>اسم المدرسة (بيظهر فوق وفي التقرير)</span><input id="setSchool"></label>
-      <label class="field"><span>وقت بداية اليوم (التأخير بيتحسب بعده)</span><input id="setLate" type="time"></label>
+      <label class="field"><span>حد التأخير (بعد كده يتحسب متأخر)</span><input id="setLate" type="time"></label>
+      <label class="field"><span>حد الغياب (بعد كده يتحسب غائب)</span><input id="setAbsent" type="time"></label>
       <div class="field"><span>أيام العمل (الباقي بيتحسب إجازة)</span>
         <div class="row" id="workdaysBox">
           <label class="daybox"><input type="checkbox" data-d="0">الأحد</label>
@@ -10673,7 +10674,9 @@ const AKEY = 'hudoor.admin.v1';
 const DEFAULTS = {
   schoolName: 'مدرسة أبو سلطان',
   adminCode: '1234',
-  lateAfter: '08:15',
+  dayStart: '07:00',
+  lateAfter: '07:30',
+  absentAfter: '08:30',
   requirePin: false,
   syncUrl: '',
   syncKey: '',
@@ -10779,10 +10782,13 @@ function minutesOf(iso) {
   const d = new Date(iso);
   return d.getHours() * 60 + d.getMinutes();
 }
-function lateLimit() {
-  const p = (settings.lateAfter || '08:15').split(':');
-  return (parseInt(p[0] || '8', 10) * 60) + parseInt(p[1] || '0', 10);
+function hhmmToMin(v, def) {
+  const p = String(v || def || '00:00').split(':');
+  return (parseInt(p[0] || '0', 10) * 60) + parseInt(p[1] || '0', 10);
 }
+function dayStartLimit() { return hhmmToMin(settings.dayStart, '07:00'); }
+function lateLimit() { return hhmmToMin(settings.lateAfter, '07:30'); }
+function absentLimit() { return hhmmToMin(settings.absentAfter, '08:30'); }
 
 /* ================== حسابات اليوم ================== */
 const EKEY = 'hudoor.employees.v1';
@@ -11042,11 +11048,12 @@ function renderToday() {
   const rows = employees().map(function (e) {
     const d = dayDetail(e.code, day);
     const st = stateOf(e.code, day);
-    let label = 'لسه مجاش', cls = 'wait';
-    if (d.kind === 'off') { label = 'إجازة'; cls = 'off'; }
-    else if (st.inside) { const isLate = st.firstIn ? minutesOf(st.firstIn.ts) > lateLimit() : false; label = isLate ? 'متأخر' : 'حاضر'; cls = isLate ? 'late' : 'ok'; }
-    else if (st.lastIn && st.lastOut) { label = 'انصرف'; cls = 'done'; }
-    else if (st.lastIn) { label = 'حاضر'; cls = 'ok'; }
+    let label = d.status || '—', cls = 'wait';
+    if (d.kind === 'off' || d.kind === 'zero') cls = 'off';
+    else if (label === 'انصرف') cls = 'done';
+    else if (d.kind === 'late') cls = 'late';
+    else if (d.kind === 'bad') cls = 'warn';
+    else if (d.kind === 'ok') cls = 'ok';
     return '<tr><td class="name">' + e.name + '</td><td class="muted">' + e.job + '</td>' +
       '<td><span class="tag t-' + cls + '">' + label + '</span></td>' +
       '<td class="time">' + (st.firstIn ? hhmm24(st.firstIn.ts) : '—') + '</td>' +
@@ -11373,7 +11380,8 @@ async function init() {
   /* الإدارة */
   function fillSettingsForm() {
     $('setSchool').value = settings.schoolName || '';
-    $('setLate').value = settings.lateAfter || '08:15';
+    $('setLate').value = settings.lateAfter || '07:30';
+    if ($('setAbsent')) $('setAbsent').value = settings.absentAfter || '08:30';
     $('setPin').checked = !!settings.requirePin;
     $('setSync').value = settings.syncUrl || '';
     $('setSyncKey').value = settings.syncKey || '';
@@ -11428,7 +11436,8 @@ async function init() {
   $('saveSettings').addEventListener('click', async () => {
     const s = loadSettings();
     s.schoolName = $('setSchool').value.trim() || 'المدرسة';
-    s.lateAfter = $('setLate').value || '08:15';
+    s.lateAfter = $('setLate').value || '07:30';
+    if ($('setAbsent')) s.absentAfter = $('setAbsent').value || '08:30';
     s.requirePin = $('setPin').checked;
     if ($('setReportsLock')) s.reportsLocked = $('setReportsLock').checked;
     if ($('setDevice')) { s.deviceName = $('setDevice').value.trim(); localStorage.setItem('hudoor.device', s.deviceName || deviceId()); }
@@ -11544,13 +11553,14 @@ function dayDetail(code, s) {
   }
   const late = firstIn ? minutesOf(firstIn.ts) > lateLimit() : false;
   const onLeave = recs.some(function (r) { return r.type === 'leave'; });
+  const nowMin = (function () { const n = new Date(); return n.getHours() * 60 + n.getMinutes(); })();
   let status, kind = '';
   if (onLeave && !firstIn && !outs.length) {
     status = 'إجازة'; kind = 'off';
   } else if (recs.length) {
-    if (missingOut) { status = 'ناقص انصراف'; kind = 'warn'; }
-    else if (late) { status = 'متأخر'; kind = 'late'; }
-    else { status = 'حاضر'; kind = 'ok'; }
+    if (missingOut) { status = late ? 'متأخر' : 'حاضر'; kind = late ? 'late' : 'ok'; }
+    else if (lastOut && new Date(lastOut.ts) > new Date(firstIn.ts)) { status = 'انصرف'; kind = late ? 'late' : 'ok'; }
+    else { status = late ? 'متأخر' : 'حاضر'; kind = late ? 'late' : 'ok'; }
   } else if (isHoliday(s)) {
     status = 'إجازة'; kind = 'off';
   } else if (dateFromStr(s).getDay() === 6) {
@@ -11558,7 +11568,10 @@ function dayDetail(code, s) {
   } else if (!isWorkDayStr(s)) {
     status = 'إجازة'; kind = 'off';
   } else if (isPastDay(s)) {
-    status = 'غياب'; kind = 'bad';
+    status = 'غائب'; kind = 'bad';
+  } else if (s === todayStr()) {
+    if (nowMin < absentLimit()) { status = 'متأخر'; kind = 'late'; }
+    else { status = 'غائب'; kind = 'bad'; }
   } else {
     status = '—'; kind = 'future';
   }
@@ -11844,7 +11857,7 @@ function dailyRows(dateStr) {
     const firstIn = recs.filter(function (r) { return r.type === 'in'; })[0];
     if (firstIn) delay = Math.max(0, minutesOf(firstIn.ts) - lateLimit());
     let kind = d.kind, status = d.status;
-    if (kind === 'future' && dateStr <= todayStr()) { kind = 'bad'; status = 'غايب'; }
+    if (kind === 'future' && dateStr <= todayStr()) { kind = 'bad'; status = 'غائب'; }
     let note = '';
     if (d.missingOut) note = 'ناقص انصراف';
     else if (kind === 'bad') note = 'بدون إخطار';
@@ -11854,7 +11867,7 @@ function dailyRows(dateStr) {
       else if (isHoliday(dateStr)) { const hh = (settings.holidays || []).filter(function (h) { return h.d === dateStr; })[0]; note = hh && hh.n ? hh.n : 'عطلة رسمية'; }
       else note = 'إجازة';
     }
-    else if (d.kind === 'late') note = 'متأخر ' + arNum(delay) + ' دقيقة';
+    else if (d.kind === 'late') note = delay ? ('متأخر ' + arNum(delay) + ' دقيقة') : '';
     return {
       n: i + 1, name: e.name, job: e.job, in: d.in || '—', out: d.out || '—',
       status: status, kind: kind,
