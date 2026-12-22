@@ -10807,7 +10807,8 @@ function dayStartLimit() { return hhmmToMin(settings.dayStart, '07:00'); }
 function lateLimit() { return hhmmToMin(settings.lateAfter, '07:30'); }
 function absentLimit() { return hhmmToMin(settings.absentAfter, '08:30'); }
 function dayEndLimit() { return hhmmToMin(settings.dayEnd, '14:00'); }
-function dayOver(dateStr) { return dateStr < todayStr() || (dateStr === todayStr() && nowMin() >= dayEndLimit()); }
+function nowMinOf() { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
+function dayOver(dateStr) { return dateStr < todayStr() || (dateStr === todayStr() && nowMinOf() >= dayEndLimit()); }
 
 /* ================== حسابات اليوم ================== */
 const EKEY = 'hudoor.employees.v1';
