@@ -371,8 +371,19 @@ tr.st-zero td:last-child{font-weight:700;color:var(--brand2)}
 
     <div class="card">
       <h2>الموظفون</h2>
+      <div class="row" style="margin-bottom:10px">
+        <input id="empName" placeholder="اسم الموظف" style="flex:2;min-width:140px">
+        <input id="empJob" placeholder="الوظيفة" style="flex:2;min-width:120px">
+        <input id="empCode" placeholder="الكود (اختياري)" style="flex:1;min-width:100px" dir="ltr">
+        <input id="empPin" placeholder="رقم سري (اختياري)" style="flex:1;min-width:100px" inputmode="numeric">
+        <button class="btn small primary" id="addEmpBtn">إضافة</button>
+      </div>
       <div id="empTable"></div>
-      <p class="muted" style="margin-top:10px">ده الكشف التجريبي. لما تبعت الكشف الحقيقي بالأسماء والوظائف والصور، بتتعمل الكارنيهات الجديدة بنفس الطريقة.</p>
+      <div class="row" style="margin-top:10px">
+        <button class="btn small" id="resetEmpBtn">رجّع الكشف التجريبي</button>
+        <button class="btn small" id="clearEmpBtn">امسح الكشف كله</button>
+      </div>
+      <p class="muted" style="margin-top:10px">الكشف اللي بتضيفه هنا بيتحفظ على الأجهزة المتزامنة، ومش بيظهر على اللينك العام. الصفحة المنشورة فيها كشف وهمي للتجربة بس.</p>
     </div>
 
     <div class="card">
@@ -10576,7 +10587,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
 /***/ })
 /******/ ])["default"];
 });</script>
-<script>const GAS_CODE = "var SECRET = 'حط-كلمة-السر-هنا';   // غيّرها لكلمة من اختيارك قبل النشر\nvar PROP = PropertiesService.getScriptProperties();\n\nfunction out(obj) {\n  return ContentService.createTextOutput(JSON.stringify(obj))\n    .setMimeType(ContentService.MimeType.JSON);\n}\n\nfunction book() {\n  var id = PROP.getProperty('SHEET_ID');\n  if (!id) {\n    var ss = SpreadsheetApp.create('سجل الحضور والانصراف');\n    PROP.setProperty('SHEET_ID', ss.getId());\n    ss.getSheets()[0].appendRow(['id', 'code', 'ts', 'type', 'dev']);\n    return ss;\n  }\n  return SpreadsheetApp.openById(id);\n}\n\nfunction readAll() {\n  var sh = book().getSheets()[0];\n  var values = sh.getDataRange().getValues();\n  var rows = [];\n  for (var i = 1; i < values.length; i++) {\n    var v = values[i];\n    if (!v[0]) continue;\n    rows.push({ id: String(v[0]), code: String(v[1]), ts: String(v[2]), type: String(v[3]), dev: String(v[4] || '') });\n  }\n  return rows;\n}\n\nfunction guard(key) {\n  if (SECRET === 'حط-كلمة-السر-هنا') return { error: 'set_secret' };\n  if (String(key || '') !== SECRET) return { error: 'key' };\n  return null;\n}\n\nfunction doGet(e) {\n  var bad = guard(e.parameter.key);\n  if (bad) return out(bad);\n  return out({ ok: true, records: readAll() });\n}\n\nfunction doPost(e) {\n  try {\n    var body = JSON.parse(e.postData.contents);\n    var bad = guard(body.key);\n    if (bad) return out(bad);\n    var sh = book().getSheets()[0];\n    var have = {};\n    readAll().forEach(function (r) { have[r.id] = 1; });\n    var rows = [];\n    (body.records || []).forEach(function (r) {\n      if (!r || !r.id || have[r.id]) return;\n      have[r.id] = 1;\n      rows.push([r.id, r.code, r.ts, r.type, r.dev || '']);\n    });\n    if (rows.length) sh.getRange(sh.getLastRow() + 1, 1, rows.length, 5).setValues(rows);\n    return out({ ok: true, added: rows.length, records: readAll() });\n  } catch (err) {\n    return out({ error: String(err) });\n  }\n}";
+<script>const GAS_CODE = "var SECRET = 'حط-كلمة-السر-هنا';   // غيّرها لكلمة من اختيارك قبل النشر\nvar PROP = PropertiesService.getScriptProperties();\n\nfunction out(obj) {\n  return ContentService.createTextOutput(JSON.stringify(obj))\n    .setMimeType(ContentService.MimeType.JSON);\n}\n\nfunction sheetByName_(name, header) {\n  var id = PROP.getProperty('SHEET_ID');\n  var ss;\n  if (!id) {\n    ss = SpreadsheetApp.create('سجل الحضور والانصراف');\n    PROP.setProperty('SHEET_ID', ss.getId());\n    ss.getSheets()[0].setName('السجلات').appendRow(['id', 'code', 'ts', 'type', 'dev']);\n  } else {\n    ss = SpreadsheetApp.openById(id);\n  }\n  var sh = ss.getSheetByName(name);\n  if (!sh) {\n    sh = ss.insertSheet(name);\n    sh.appendRow(header);\n  }\n  return sh;\n}\n\nfunction recordsSheet_() { return sheetByName_('السجلات', ['id', 'code', 'ts', 'type', 'dev']); }\nfunction employeesSheet_() { return sheetByName_('الموظفون', ['code', 'name', 'job', 'pin', 'updatedAt']); }\n\nfunction readRecords() {\n  var v = recordsSheet_().getDataRange().getValues();\n  var rows = [];\n  for (var i = 1; i < v.length; i++) {\n    if (!v[i][0]) continue;\n    rows.push({ id: String(v[i][0]), code: String(v[i][1]), ts: String(v[i][2]), type: String(v[i][3]), dev: String(v[i][4] || '') });\n  }\n  return rows;\n}\n\nfunction readEmployees() {\n  var v = employeesSheet_().getDataRange().getValues();\n  var rows = [];\n  for (var i = 1; i < v.length; i++) {\n    if (!v[i][0]) continue;\n    rows.push({ code: String(v[i][0]), name: String(v[i][1]), job: String(v[i][2]), pin: String(v[i][3]), updatedAt: Number(v[i][4] || 0) });\n  }\n  return rows;\n}\n\nfunction guard(key) {\n  if (SECRET === 'حط-كلمة-السر-هنا') return { error: 'set_secret' };\n  if (String(key || '') !== SECRET) return { error: 'key' };\n  return null;\n}\n\nfunction doGet(e) {\n  var bad = guard(e.parameter.key);\n  if (bad) return out(bad);\n  return out({ ok: true, records: readRecords(), employees: readEmployees() });\n}\n\nfunction doPost(e) {\n  try {\n    var body = JSON.parse(e.postData.contents);\n    var bad = guard(body.key);\n    if (bad) return out(bad);\n\n    var sh = recordsSheet_();\n    var have = {};\n    readRecords().forEach(function (r) { have[r.id] = 1; });\n    var rows = [];\n    (body.records || []).forEach(function (r) {\n      if (!r || !r.id || have[r.id]) return;\n      have[r.id] = 1;\n      rows.push([r.id, r.code, r.ts, r.type, r.dev || '']);\n    });\n    if (rows.length) sh.getRange(sh.getLastRow() + 1, 1, rows.length, 5).setValues(rows);\n\n    var esh = employeesSheet_();\n    var current = {};\n    readEmployees().forEach(function (e) { current[e.code] = e; });\n    var newEmps = [];\n    (body.employees || []).forEach(function (e) {\n      if (!e || !e.code) return;\n      var old = current[e.code];\n      if (!old || Number(e.updatedAt || 0) > Number(old.updatedAt || 0)) {\n        newEmps.push([e.code, e.name || '', e.job || '', e.pin || '', Number(e.updatedAt || 0)]);\n        current[e.code] = e;\n      }\n    });\n    if (newEmps.length) {\n      // تحديث أو إضافة صف لكل موظف\n      var all = readEmployees();\n      var map = {};\n      all.forEach(function (e) { map[e.code] = e; });\n      newEmps.forEach(function (r) { map[r[0]] = { code: r[0], name: r[1], job: r[2], pin: r[3], updatedAt: r[4] }; });\n      var outRows = Object.keys(map).map(function (k) {\n        var e = map[k];\n        return [e.code, e.name, e.job, e.pin, e.updatedAt || 0];\n      });\n      esh.getRange(2, 1, Math.max(esh.getLastRow() - 1, 0) + 1, 5).clearContent();\n      if (outRows.length) esh.getRange(2, 1, outRows.length, 5).setValues(outRows);\n    }\n\n    return out({ ok: true, added: rows.length, records: readRecords(), employees: readEmployees() });\n  } catch (err) {\n    return out({ error: String(err) });\n  }\n}";
 /* ================== بيانات الموظفين التجريبية ================== */
 const BASE_EMPLOYEES = [{"code": "AS-1001", "name": "محمد عبد الرحمن", "job": "مدير المدرسة", "pin": "4812"}, {"code": "AS-1002", "name": "هدى السيد إبراهيم", "job": "وكيلة المرحلة", "pin": "7305"}, {"code": "AS-1003", "name": "أحمد مصطفى كامل", "job": "مدرس رياضيات", "pin": "2194"}, {"code": "AS-1004", "name": "فاطمة الزهراء محمود", "job": "مدرسة لغة عربية", "pin": "9061"}, {"code": "AS-1005", "name": "كريم إبراهيم سعد", "job": "أخصائي تكنولوجيا", "pin": "5837"}, {"code": "AS-1006", "name": "سارة محمود عبد الله", "job": "مدرسة إنجليزي", "pin": "6620"}, {"code": "AS-1007", "name": "عمرو حسن علي", "job": "أمن البوابة", "pin": "1748"}, {"code": "AS-1008", "name": "نجلاء عبد الله فتحي", "job": "إدارية شؤون العاملين", "pin": "3295"}];
 
@@ -10682,7 +10693,28 @@ function lateLimit() {
 }
 
 /* ================== حسابات اليوم ================== */
-function employees() { return BASE_EMPLOYEES; }
+const EKEY = 'hudoor.employees.v1';
+
+function employees() {
+  try {
+    const list = JSON.parse(localStorage.getItem(EKEY) || 'null');
+    if (Array.isArray(list)) return list;
+  } catch (e) {}
+  return BASE_EMPLOYEES;
+}
+function saveEmployees(list) { localStorage.setItem(EKEY, JSON.stringify(list)); }
+function mergeEmployees(incoming) {
+  const map = new Map();
+  employees().forEach(e => map.set(e.code, e));
+  let changed = 0;
+  (incoming || []).forEach(e => {
+    if (!e || !e.code) return;
+    const old = map.get(e.code);
+    if (!old || (e.updatedAt || 0) > (old.updatedAt || 0)) { map.set(e.code, e); changed++; }
+  });
+  if (changed) saveEmployees(Array.from(map.values()));
+  return changed;
+}
 function empByCode(code) {
   const c = String(code || '').trim().toUpperCase();
   return employees().find(e => e.code.toUpperCase() === c) || null;
@@ -10989,9 +11021,43 @@ function renderAdmin() {
 }
 
 function renderEmployees() {
-  $('empTable').innerHTML = '<table><thead><tr><th>الكود</th><th>الاسم</th><th>الوظيفة</th><th>الرقم السري</th></tr></thead><tbody>' +
-    employees().map(e => '<tr><td class="time">' + e.code + '</td><td>' + e.name + '</td><td class="muted">' + e.job + '</td><td class="time">' + e.pin + '</td></tr>').join('') +
+  const list = employees();
+  $('empTable').innerHTML = '<table><thead><tr><th>الكود</th><th>الاسم</th><th>الوظيفة</th><th>الرقم السري</th><th></th></tr></thead><tbody>' +
+    list.map(e => '<tr><td class="time">' + e.code + '</td><td>' + e.name + '</td><td class="muted">' + e.job + '</td><td class="time">' + e.pin + '</td>' +
+      '<td><button class="del" data-emp="' + e.code + '">حذف</button></td></tr>').join('') +
     '</tbody></table>';
+  $('empTable').querySelectorAll('[data-emp]').forEach(b => {
+    b.addEventListener('click', () => {
+      const code = b.dataset.emp;
+      const list2 = employees().filter(e => e.code !== code);
+      saveEmployees(list2);
+      renderAll(); renderReports();
+      schedulePush();
+      toast('اتشال من الكشف');
+    });
+  });
+}
+
+function nextEmpCode() {
+  const codes = employees().map(e => parseInt(String(e.code).replace(/\D/g, ''), 10) || 0);
+  const n = (codes.length ? Math.max.apply(null, codes) : 1000) + 1;
+  return 'AS-' + n;
+}
+
+function addEmployee() {
+  const name = $('empName').value.trim();
+  const job = $('empJob').value.trim();
+  if (!name) { toast('اكتب اسم الموظف'); return; }
+  const code = ($('empCode').value.trim() || nextEmpCode()).toUpperCase();
+  if (employees().some(e => e.code.toUpperCase() === code)) { toast('الكود ده مستخدم'); return; }
+  const pin = $('empPin').value.trim() || String(Math.floor(1000 + Math.random() * 9000));
+  const list = employees().slice();
+  list.push({ code: code, name: name, job: job, pin: pin, updatedAt: Date.now() });
+  saveEmployees(list);
+  $('empName').value = ''; $('empJob').value = ''; $('empCode').value = ''; $('empPin').value = '';
+  renderAll(); renderReports();
+  schedulePush();
+  toast('اتضاف ' + name + ' بكود ' + code);
 }
 
 function monthStats(month) {
@@ -11091,7 +11157,7 @@ async function pushNow() {
     await fetch(settings.syncUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ key: settings.syncKey, records: getRecords() })
+      body: JSON.stringify({ key: settings.syncKey, records: getRecords(), employees: employees() })
     });
     setSyncState('آخر مزامنة: ' + hhmm(new Date().toISOString()), 'on');
   } catch (e) {
@@ -11106,6 +11172,7 @@ async function pullNow(silent) {
     const data = await res.json();
     const recs = Array.isArray(data) ? data : (data.records || []);
     const added = mergeRecords(recs);
+    if (data.employees) mergeEmployees(data.employees);
     renderAll();
     if (!silent) toast(added ? ('نزل ' + added + ' تسجيل جديد') : 'كل حاجة متزامنة');
     setSyncState('آخر مزامنة: ' + hhmm(new Date().toISOString()) + (added ? ' (جديد: ' + added + ')' : ''), 'on');
@@ -11160,6 +11227,18 @@ async function init() {
   $('monthPick').value = dayKey().slice(0, 7);
 
   buildPinPad();
+  $('addEmpBtn').addEventListener('click', addEmployee);
+  $('clearEmpBtn').addEventListener('click', () => {
+    if (!confirm('هيتشال الكشف الحالي كله من الجهاز ده. متأكد؟')) return;
+    saveEmployees([]);
+    renderAll(); renderReports(); schedulePush();
+    toast('اتمسح الكشف');
+  });
+  $('resetEmpBtn').addEventListener('click', () => {
+    localStorage.removeItem(EKEY);
+    renderAll(); renderReports(); schedulePush();
+    toast('رجع الكشف التجريبي');
+  });
 
   /* الإدارة */
   function fillSettingsForm() {
