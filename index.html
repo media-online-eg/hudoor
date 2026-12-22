@@ -11022,7 +11022,7 @@ function renderToday() {
     const st = stateOf(e.code, day);
     let label = 'لسه مجاش', cls = 'wait';
     if (d.kind === 'off') { label = 'إجازة'; cls = 'off'; }
-    else if (st.inside) { label = (d.kind === 'late') ? 'متأخر' : 'حاضر'; cls = (d.kind === 'late') ? 'late' : 'ok'; }
+    else if (st.inside) { const isLate = st.firstIn ? minutesOf(st.firstIn.ts) > lateLimit() : false; label = isLate ? 'متأخر' : 'حاضر'; cls = isLate ? 'late' : 'ok'; }
     else if (st.lastIn && st.lastOut) { label = 'انصرف'; cls = 'done'; }
     else if (st.lastIn) { label = 'حاضر'; cls = 'ok'; }
     return '<tr><td class="name">' + e.name + '</td><td class="muted">' + e.job + '</td>' +
