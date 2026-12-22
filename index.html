@@ -10780,6 +10780,10 @@ function arize(root) {
   });
 }
 
+function hhmmLatin(iso) {
+  const d = new Date(iso);
+  return pad(d.getHours()) + ':' + pad(d.getMinutes());
+}
 function hhmm24(iso) {
   const d = new Date(iso);
   return pad(d.getHours()) + ':' + pad(d.getMinutes());
@@ -11069,8 +11073,8 @@ function renderToday() {
     return '<tr><td class="name">' + e.name + '</td><td class="muted">' + e.job + '</td>' +
       '<td><span class="tag t-' + cls + '">' + label + '</span>' +
         ((d.kind === 'bad' && d.in) ? '<div class="sub">حضر بعد حد الغياب</div>' : '') + '</td>' +
-      '<td class="time">' + (st.firstIn ? hhmm24(st.firstIn.ts) : '—') + '</td>' +
-      '<td class="time">' + (st.lastOut ? hhmm24(st.lastOut.ts) : '—') + '</td></tr>';
+      '<td class="time" data-latin>' + (st.firstIn ? hhmmLatin(st.firstIn.ts) : '—') + '</td>' +
+      '<td class="time" data-latin>' + (st.lastOut ? hhmmLatin(st.lastOut.ts) : '—') + '</td></tr>';
   }).join('');
   box.innerHTML = '<div class="scrollx"><table><thead><tr><th>الاسم</th><th>الوظيفة</th><th>الحالة</th><th>الحضور</th><th>الانصراف</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
 }
@@ -11122,7 +11126,7 @@ function renderLog() {
   $('logTable').innerHTML = '<table><thead><tr><th>الوقت</th><th>الاسم</th><th>النوع</th></tr></thead><tbody>' +
     recs.map(r => {
       const e = empByCode(r.code);
-      return '<tr><td class="time">' + hhmm24(r.ts) + '</td><td>' + (e ? e.name : r.code) + '</td><td><span class="tag ' + r.type + '">' + (r.type === 'in' ? 'حضور' : 'انصراف') + '</span></td></tr>';
+      return '<tr><td class="time" data-latin>' + hhmmLatin(r.ts) + '</td><td>' + (e ? e.name : r.code) + '</td><td><span class="tag ' + r.type + '">' + (r.type === 'in' ? 'حضور' : 'انصراف') + '</span></td></tr>';
     }).join('') + '</tbody></table>';
 }
 
@@ -11141,7 +11145,7 @@ function renderAdmin() {
     $('adminLog').innerHTML = '<table><thead><tr><th>الوقت</th><th>الاسم</th><th>النوع</th><th></th></tr></thead><tbody>' +
       recs.map(r => {
         const e = empByCode(r.code);
-        return '<tr><td class="time">' + hhmm24(r.ts) + '</td><td>' + (e ? e.name : r.code) + '</td><td><span class="tag ' + r.type + '">' + (r.type === 'in' ? 'حضور' : 'انصراف') + '</span></td>' +
+        return '<tr><td class="time" data-latin>' + hhmmLatin(r.ts) + '</td><td>' + (e ? e.name : r.code) + '</td><td><span class="tag ' + r.type + '">' + (r.type === 'in' ? 'حضور' : 'انصراف') + '</span></td>' +
           '<td><button class="del" data-del="' + r.id + '">حذف</button></td></tr>';
       }).join('') + '</tbody></table>';
     $('adminLog').querySelectorAll('[data-del]').forEach(b => {
@@ -11254,7 +11258,7 @@ function exportRecords(recs, name) {
   recs.slice().sort((a, b) => a.ts < b.ts ? -1 : 1).forEach(r => {
     const e = empByCode(r.code);
     const d = new Date(r.ts);
-    lines.push([dayKey(r.ts), hhmm24(r.ts), e ? e.name : r.code, e ? e.job : '', r.code, r.type === 'in' ? 'حضور' : 'انصراف', r.dev || ''].map(csvEscape).join(','));
+    lines.push([dayKey(r.ts), hhmmLatin(r.ts), e ? e.name : r.code, e ? e.job : '', r.code, r.type === 'in' ? 'حضور' : 'انصراف', r.dev || ''].map(csvEscape).join(','));
   });
   download(name, lines.join('\r\n'));
   toast('الملف نزل. افتحه في Excel.');
@@ -11263,7 +11267,7 @@ function exportMonthCsv(month) {
   const rows = monthStats(month);
   const head = ['الاسم', 'الوظيفة', 'أيام الحضور', 'أيام التأخير', 'إجمالي الساعات', 'أول حضور في الشهر', 'آخر انصراف في الشهر'];
   const lines = [head.map(csvEscape).join(',')];
-  rows.forEach(r => lines.push([r.emp.name, r.emp.job, r.days, r.lateDays, r.hours, r.firstIn ? hhmm24(r.firstIn) : '', r.lastOut ? hhmm24(r.lastOut) : ''].map(csvEscape).join(',')));
+  rows.forEach(r => lines.push([r.emp.name, r.emp.job, r.days, r.lateDays, r.hours, r.firstIn ? hhmmLatin(r.firstIn) : '', r.lastOut ? hhmmLatin(r.lastOut) : ''].map(csvEscape).join(',')));
   download('تقرير-' + month + '.csv', lines.join('\r\n'));
 }
 function printMonth(month) {
@@ -11595,7 +11599,7 @@ function dayDetail(code, s) {
     status = '—'; kind = 'future';
   }
   return {
-    date: s, day: dayName(s), in: firstIn ? hhmm24(firstIn.ts) : '', out: lastOut ? hhmm24(lastOut.ts) : '',
+    date: s, day: dayName(s), in: firstIn ? hhmmLatin(firstIn.ts) : '', out: lastOut ? hhmmLatin(lastOut.ts) : '',
     hours: hours, late: late, beyondAbsent: beyondAbsent, missingOut: missingOut, status: status, kind: kind,
     present: !!(firstIn || outs.length)
   };
@@ -11741,7 +11745,7 @@ function printEmployee(code, r) {
   html += '<p style="font-size:13px;margin:4px 0">الفترة: <b>' + r.label + '</b></p>';
   html += '<p style="font-size:13px;margin:4px 0">إجمالي الأيام: ' + s.total + ' · حضور: ' + s.days + ' · إجازة (صفر): ' + s.off + ' · غياب: ' + s.absent + ' · تأخير: ' + s.late + ' · ناقص انصراف: ' + s.missing + ' · مجموع الساعات: ' + s.hours + ' · عدد السبتات: ' + s.saturdays + ' · ساعات السبت: ' + s.satHours + '</p>';
   html += '<table border="1" cellspacing="0" cellpadding="5" style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr><th>التاريخ</th><th>اليوم</th><th>حضور</th><th>انصراف</th><th>ساعات</th><th>الحالة</th></tr></thead><tbody>' +
-    rows.map(x => '<tr><td>' + x.date + '</td><td>' + x.day + '</td><td>' + x.in + '</td><td>' + x.out + '</td><td>' + (x.hours ? (Math.round(x.hours * 10) / 10) : '') + '</td><td>' + x.status + '</td></tr>').join('') +
+    rows.map(x => '<tr><td>' + x.date + '</td><td>' + x.day + '</td><td data-latin>' + x.in + '</td><td data-latin>' + x.out + '</td><td>' + (x.hours ? (Math.round(x.hours * 10) / 10) : '') + '</td><td>' + x.status + '</td></tr>').join('') +
     '</tbody></table>';
   if (REPORTS.type === 'month') {
     html += '<h3 style="font-size:13px;margin:12px 0 4px">التجميع الأسبوعي</h3><table border="1" cellspacing="0" cellpadding="5" style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr><th>الأسبوع</th><th>أيام</th><th>تأخير</th><th>غياب</th><th>ناقص انصراف</th><th>ساعات</th><th>ساعات السبت</th></tr></thead><tbody>' +
@@ -11907,7 +11911,7 @@ function dailySheetHtml(dateStr) {
   const body = rows.map(function (r) {
     const cls = r.kind === 'ok' ? 'ok' : r.kind === 'late' ? 'late' : r.kind === 'bad' ? 'bad' : 'off';
     return '<tr class="ds-' + cls + '"><td>' + arNum(r.n) + '</td><td class="ds-name">' + r.name + '</td><td>' + r.job + '</td>' +
-      '<td>' + arNum(r.in) + '</td><td>' + arNum(r.out) + '</td>' +
+      '<td data-latin>' + r.in + '</td><td data-latin>' + r.out + '</td>' +
       '<td><span class="ds-st ds-' + cls + '">' + r.status + '</span></td>' +
       '<td>' + (r.delay ? arNum(r.delay) : '٠') + '</td>' +
       '<td>' + (r.hours ? arNum(Math.round(r.hours * 10) / 10) : '—') + '</td>' +
