@@ -11079,9 +11079,17 @@ function renderAll() {
   applySchool();
 }
 
+function presentList(day) {
+  return employees().filter(function (e) {
+    const d = dayDetail(e.code, day);
+    const st = stateOf(e.code, day);
+    return st.inside && (d.kind === 'ok' || d.kind === 'late');
+  });
+}
+
 function renderPresent() {
   const day = dayKey();
-  const inside = presentNow(day);
+  const inside = presentList(day);
   $('presentCount').textContent = inside.length + ' من ' + employees().length;
   arize($('presentCount').parentElement);
   const box = $('presentList');
@@ -11113,7 +11121,7 @@ function renderLog() {
 
 function renderAdmin() {
   const day = dayKey();
-  const inside = presentNow(day);
+  const inside = presentList(day);
   $('aPresent').textContent = inside.length;
   $('aAbsent').textContent = employees().length - inside.length;
   const late = employees().filter(e => dayDetail(e.code, day).kind === 'late').length;
