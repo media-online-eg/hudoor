@@ -193,6 +193,38 @@ tr.st-zero td:last-child{font-weight:700;color:var(--brand2)}
 .synchip.off b{background:var(--bad)}
 .warnbox{background:var(--warnbg);color:var(--warn);border:1px solid rgba(184,121,10,.35);
   border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:12px;line-height:1.5}
+
+/* ===== كشف اليوم ===== */
+.ds{font-size:9.6pt;color:#0d2b3e}
+.ds-head{display:flex;align-items:center;gap:5mm;border-bottom:2.5px solid #0d3b4f;padding-bottom:3mm;margin-bottom:3mm}
+.ds-logo{width:16mm;height:16mm;border-radius:3mm;background:#0d3b4f;color:#fff;display:flex;align-items:center;justify-content:center;font-size:16pt;font-weight:700;flex:0 0 auto}
+.ds-logo2{background:#fff;border:1.5px solid #0d3b4f;color:#0d3b4f;font-size:9pt}
+.ds-titles{flex:1;text-align:center;line-height:1.55}
+.ds-l1,.ds-l2{font-size:10.5pt;color:#15627c}
+.ds-l3{font-size:14pt;font-weight:700;color:#0d3b4f}
+.ds-title{text-align:center;font-size:13pt;font-weight:700;margin:2mm 0 1mm}
+.ds-meta{display:flex;justify-content:space-between;font-size:10pt;margin:0 1mm 2.5mm;color:#3d5566}
+.ds-table{width:100%;border-collapse:collapse;font-size:9.2pt}
+.ds-table th{background:#0d3b4f;color:#fff;padding:2.2mm 1.5mm;font-weight:700;font-size:9pt}
+.ds-table td{border:1px solid #cdd9e1;padding:1.9mm 1.5mm;text-align:center}
+.ds-table td.ds-name{text-align:right;font-weight:700}
+.ds-table td.ds-note{text-align:right;color:#5d7180;font-size:8.6pt}
+.ds-table tr.ds-late td{background:#fdf6e8}
+.ds-table tr.ds-bad td{background:#fbeceb}
+.ds-table tr.ds-off td{background:#f2f6f8;color:#5d7180}
+.ds-st{display:inline-block;padding:0.4mm 2mm;border-radius:3mm;font-size:8.6pt;font-weight:700}
+.ds-st.ds-ok{background:#e3f6ec;color:#0f8a4a}
+.ds-st.ds-late{background:#fdf1da;color:#b8790a}
+.ds-st.ds-bad{background:#fbe9e7;color:#c0392b}
+.ds-st.ds-off{background:#eef3f6;color:#5d7180}
+.ds-sum{display:flex;gap:3mm;margin-top:3.5mm}
+.ds-sum div{flex:1;border:1px solid #dbe4ea;border-radius:2.5mm;padding:2mm;text-align:center;background:#f9fbfc}
+.ds-sum b{display:block;font-size:13pt;line-height:1.2;color:#0d3b4f}
+.ds-sum span{font-size:8.6pt;color:#5d7180}
+.ds-sign{display:flex;justify-content:space-between;margin-top:6mm;font-size:9.4pt;color:#3d5566}
+.ds-sign div{text-align:center;width:30%}
+.ds-line{margin-top:7mm;border-top:1px solid #9fb3c0;padding-top:1.5mm}
+.ds-foot{margin-top:3mm;text-align:center;font-size:7.8pt;color:#93a7b3}
 </style>
 </head>
 <body>
@@ -270,6 +302,16 @@ tr.st-zero td:last-child{font-weight:700;color:var(--brand2)}
     <div><b id="statScans">0</b><span>عمليات النهاردة</span></div>
     <div><b id="statLate">0</b><span>متأخر النهاردة</span></div>
   </div>
+  <div class="card">
+    <h2>كشف الحضور اليومي</h2>
+    <div class="muted" style="margin-bottom:8px">ورقة واحدة A4 أفقي بكل الموظفين، بترويسة المدرسة والتوقيعات.</div>
+    <div class="row">
+      <input type="date" id="sheetDate" style="flex:1;min-width:150px">
+      <button class="btn primary small" id="printSheet">طباعة الكشف</button>
+      <button class="btn small" id="exportSheet">Excel</button>
+    </div>
+  </div>
+
   <div class="card">
     <div class="row between" style="margin-bottom:8px">
       <h2 style="margin:0">سجل <span id="logDate"></span></h2>
@@ -11688,6 +11730,108 @@ function initReports() {
 }
 
 document.addEventListener('DOMContentLoaded', function () { setTimeout(initReports, 0); });
+/* ================== كشف الحضور اليومي (ورقة واحدة) ================== */
+const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+function arNum(v) {
+  return String(v === null || v === undefined ? '' : v).replace(/[0-9]/g, function (d) { return AR_DIGITS[+d]; });
+}
+function setPageSize(size) {
+  let s = document.getElementById('pageStyle');
+  if (!s) { s = document.createElement('style'); s.id = 'pageStyle'; document.head.appendChild(s); }
+  s.textContent = '@page{size:' + size + ';margin:10mm}';
+}
+
+function dailyRows(dateStr) {
+  const list = employees();
+  return list.map(function (e, i) {
+    const d = dayDetail(e.code, dateStr);
+    let delay = 0;
+    const recs = dayRecords(dateStr, e.code);
+    const firstIn = recs.filter(function (r) { return r.type === 'in'; })[0];
+    if (firstIn) delay = Math.max(0, minutesOf(firstIn.ts) - lateLimit());
+    let kind = d.kind, status = d.status;
+    if (kind === 'future' && dateStr <= todayStr()) { kind = 'bad'; status = 'غايب'; }
+    let note = '';
+    if (d.missingOut) note = 'ناقص انصراف';
+    else if (kind === 'bad') note = 'بدون إخطار';
+    else if (d.kind === 'off') note = isHoliday(dateStr) ? ((settings.holidays || []).filter(function (h) { return h.d === dateStr; })[0].n || 'عطلة رسمية') : 'إجازة';
+    else if (d.kind === 'late') note = 'متأخر ' + arNum(delay) + ' دقيقة';
+    return {
+      n: i + 1, name: e.name, job: e.job, in: d.in || '—', out: d.out || '—',
+      status: status, kind: kind,
+      delay: delay, hours: d.hours, note: note
+    };
+  });
+}
+
+function dailySheetHtml(dateStr) {
+  const rows = dailyRows(dateStr);
+  const c = { ok: 0, late: 0, bad: 0, off: 0 };
+  rows.forEach(function (r) {
+    if (r.kind === 'ok') c.ok++;
+    else if (r.kind === 'late') c.late++;
+    else if (r.kind === 'bad') c.bad++;
+    else c.off++;
+  });
+  const body = rows.map(function (r) {
+    const cls = r.kind === 'ok' ? 'ok' : r.kind === 'late' ? 'late' : r.kind === 'bad' ? 'bad' : 'off';
+    return '<tr class="ds-' + cls + '"><td>' + arNum(r.n) + '</td><td class="ds-name">' + r.name + '</td><td>' + r.job + '</td>' +
+      '<td>' + arNum(r.in) + '</td><td>' + arNum(r.out) + '</td>' +
+      '<td><span class="ds-st ds-' + cls + '">' + r.status + '</span></td>' +
+      '<td>' + (r.delay ? arNum(r.delay) : '٠') + '</td>' +
+      '<td>' + (r.hours ? arNum(Math.round(r.hours * 10) / 10) : '—') + '</td>' +
+      '<td class="ds-note">' + r.note + '</td></tr>';
+  }).join('');
+  return '<div class="ds"><div class="ds-head">' +
+    '<div class="ds-logo">ح</div>' +
+    '<div class="ds-titles"><div class="ds-l1">مديرية التربية والتعليم بالإسماعيلية</div>' +
+    '<div class="ds-l2">إدارة فايد التعليمية</div>' +
+    '<div class="ds-l3">' + (settings.schoolName || 'مدرسة أبوسلطان النموذجية') + '</div></div>' +
+    '<div class="ds-logo ds-logo2">شعار</div></div>' +
+    '<div class="ds-title">كشف الحضور والانصراف اليومي</div>' +
+    '<div class="ds-meta"><span>اليوم: ' + dayName(dateStr) + '</span><span>التاريخ: ' + arNum(dateStr.split('-').reverse().join('/')) + '</span><span>إجمالي الموظفين: ' + arNum(rows.length) + '</span></div>' +
+    '<table class="ds-table"><thead><tr><th>م</th><th>الاسم</th><th>الوظيفة</th><th>وقت الحضور</th><th>وقت الانصراف</th><th>الحالة</th><th>دقايق التأخير</th><th>ساعات العمل</th><th>ملاحظات</th></tr></thead><tbody>' +
+    body + '</tbody></table>' +
+    '<div class="ds-sum">' +
+    '<div><b>' + arNum(c.ok) + '</b><span>عدد الحاضرين</span></div>' +
+    '<div><b>' + arNum(c.late) + '</b><span>المتأخرين</span></div>' +
+    '<div><b>' + arNum(c.bad) + '</b><span>الغايبين</span></div>' +
+    '<div><b>' + arNum(c.off) + '</b><span>الإجازات</span></div>' +
+    '<div><b>' + arNum(rows.length) + '</b><span>إجمالي الموظفين</span></div></div>' +
+    '<div class="ds-sign"><div>شؤون العاملين<div class="ds-line"></div></div><div>وكيل المدرسة<div class="ds-line"></div></div><div>مدير المدرسة<div class="ds-line"></div></div></div>' +
+    '<div class="ds-foot">اتعمل بواسطة نظام الحضور والانصراف بالكارنيه</div></div>';
+}
+
+function printDailySheet(dateStr) {
+  const d = dateStr || $('sheetDate').value || dayKey();
+  setPageSize('A4 landscape');
+  $('printArea').innerHTML = dailySheetHtml(d);
+  window.print();
+}
+
+function exportDailySheet(dateStr) {
+  const d = dateStr || $('sheetDate').value || dayKey();
+  const rows = dailyRows(d);
+  const lines = [['م', 'الاسم', 'الوظيفة', 'وقت الحضور', 'وقت الانصراف', 'الحالة', 'دقايق التأخير', 'ساعات العمل', 'ملاحظات'].map(csvEscape).join(',')];
+  rows.forEach(function (r) {
+    lines.push([r.n, r.name, r.job, r.in, r.out, r.status, r.delay, r.hours ? (Math.round(r.hours * 10) / 10) : '', r.note].map(csvEscape).join(','));
+  });
+  lines.push('');
+  const c = { ok: 0, late: 0, bad: 0, off: 0 };
+  rows.forEach(function (r) { if (c[r.kind] !== undefined) c[r.kind]++; });
+  lines.push(['حاضرين', c.ok, 'متأخرين', c.late, 'غايبين', c.bad, 'إجازات', c.off, 'إجمالي', rows.length].map(csvEscape).join(','));
+  download('كشف-اليوم-' + d + '.csv', lines.join('\r\n'));
+  toast('الملف نزل. افتحه في Excel.');
+}
+
+function initDailySheet() {
+  if (!$('sheetDate')) return;
+  $('sheetDate').value = dayKey();
+  $('printSheet').addEventListener('click', function () { printDailySheet(); });
+  $('exportSheet').addEventListener('click', function () { exportDailySheet(); });
+}
+
+document.addEventListener('DOMContentLoaded', function () { setTimeout(initDailySheet, 0); });
 </script>
 </body>
 </html>
