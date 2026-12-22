@@ -10702,7 +10702,15 @@ async function sha256(text) {
 function loadSettings() {
   try {
     const s = JSON.parse(localStorage.getItem(SKEY) || '{}');
-    return Object.assign({}, DEFAULTS, s);
+    const merged = Object.assign({}, DEFAULTS, s);
+    if (!merged.sv || merged.sv < 2) {
+      merged.dayStart = '07:00';
+      merged.lateAfter = '07:30';
+      merged.absentAfter = '08:30';
+      merged.sv = 2;
+      try { localStorage.setItem(SKEY, JSON.stringify(merged)); } catch (e) {}
+    }
+    return merged;
   } catch (e) { return Object.assign({}, DEFAULTS); }
 }
 function saveSettings(s) {
