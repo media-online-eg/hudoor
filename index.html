@@ -225,6 +225,9 @@ tr.st-zero td:last-child{font-weight:700;color:var(--brand2)}
 .ds-sign div{text-align:center;width:30%}
 .ds-line{margin-top:7mm;border-top:1px solid #9fb3c0;padding-top:1.5mm}
 .ds-foot{margin-top:3mm;text-align:center;font-size:7.8pt;color:#93a7b3}
+
+.ds-check{margin-top:1.5mm;text-align:center;font-size:8.8pt;color:#3d5566}
+.ds-words{margin-top:0.5mm;color:#5d7180;font-size:8.4pt}
 </style>
 </head>
 <body>
@@ -419,6 +422,11 @@ tr.st-zero td:last-child{font-weight:700;color:var(--brand2)}
         <input id="empCode" placeholder="الكود (اختياري)" style="flex:1;min-width:100px" dir="ltr">
         <input id="empPin" placeholder="رقم سري (اختياري)" style="flex:1;min-width:100px" inputmode="numeric">
         <button class="btn small primary" id="addEmpBtn">إضافة</button>
+      </div>
+      <div class="row" style="margin:6px 0 10px">
+        <select id="leaveEmp" style="flex:2;min-width:150px"></select>
+        <input type="date" id="leaveDate" style="flex:1;min-width:140px">
+        <button class="btn small" id="addLeaveBtn">تسجيل إجازة</button>
       </div>
       <div id="empTable"></div>
       <div class="row" style="margin-top:10px">
@@ -11064,6 +11072,11 @@ function renderAdmin() {
 
 function renderEmployees() {
   const list = employees();
+  if ($('leaveEmp')) {
+    const cur = $('leaveEmp').value;
+    $('leaveEmp').innerHTML = list.map(e => '<option value="' + e.code + '">' + e.name + '</option>').join('');
+    if (cur) $('leaveEmp').value = cur;
+  }
   $('empTable').innerHTML = '<table><thead><tr><th>الكود</th><th>الاسم</th><th>الوظيفة</th><th>الرقم السري</th><th></th></tr></thead><tbody>' +
     list.map(e => '<tr><td class="time">' + e.code + '</td><td>' + e.name + '</td><td class="muted">' + e.job + '</td><td class="time">' + e.pin + '</td>' +
       '<td><button class="del" data-emp="' + e.code + '">حذف</button></td></tr>').join('') +
@@ -11270,6 +11283,15 @@ async function init() {
 
   buildPinPad();
   $('addEmpBtn').addEventListener('click', addEmployee);
+  $('addLeaveBtn').addEventListener('click', () => {
+    const code = $('leaveEmp').value;
+    const day = $('leaveDate').value;
+    if (!code || !day) { toast('اختار الموظف والتاريخ'); return; }
+    if (getRecords().some(r => r.code === code && r.type === 'leave' && r.ts.slice(0, 10) === day)) { toast('الإجازة مسجلة بالفعل'); return; }
+    addRecord({ id: code + '-leave-' + day, code: code, ts: day + 'T00:00:00', type: 'leave', dev: deviceId() });
+    renderAll(); if (window.renderReports) renderReports();
+    toast('اتسجلت إجازة');
+  });
   $('clearEmpBtn').addEventListener('click', () => {
     if (!confirm('هيتشال الكشف الحالي كله من الجهاز ده. متأكد؟')) return;
     saveEmployees([]);
@@ -11455,8 +11477,11 @@ function dayDetail(code, s) {
     missingOut = true;
   }
   const late = firstIn ? minutesOf(firstIn.ts) > lateLimit() : false;
+  const onLeave = recs.some(function (r) { return r.type === 'leave'; });
   let status, kind = '';
-  if (recs.length) {
+  if (onLeave && !firstIn && !outs.length) {
+    status = 'إجازة'; kind = 'off';
+  } else if (recs.length) {
     if (missingOut) { status = 'ناقص انصراف'; kind = 'warn'; }
     else if (late) { status = 'متأخر'; kind = 'late'; }
     else { status = 'حاضر'; kind = 'ok'; }
@@ -11735,6 +11760,8 @@ const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 function arNum(v) {
   return String(v === null || v === undefined ? '' : v).replace(/[0-9]/g, function (d) { return AR_DIGITS[+d]; });
 }
+const AR_WORDS = ['صفر', 'واحد', 'اتنين', 'تلاتة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'تمانية', 'تسعة', 'عشرة'];
+function arWords(n) { return (n >= 0 && n <= 10) ? AR_WORDS[n] : arNum(n); }
 function setPageSize(size) {
   let s = document.getElementById('pageStyle');
   if (!s) { s = document.createElement('style'); s.id = 'pageStyle'; document.head.appendChild(s); }
@@ -11754,7 +11781,12 @@ function dailyRows(dateStr) {
     let note = '';
     if (d.missingOut) note = 'ناقص انصراف';
     else if (kind === 'bad') note = 'بدون إخطار';
-    else if (d.kind === 'off') note = isHoliday(dateStr) ? ((settings.holidays || []).filter(function (h) { return h.d === dateStr; })[0].n || 'عطلة رسمية') : 'إجازة';
+    else if (d.kind === 'off') {
+      const onLeave = dayRecords(dateStr, e.code).some(function (r) { return r.type === 'leave'; });
+      if (onLeave) note = 'إجازة معتمدة';
+      else if (isHoliday(dateStr)) { const hh = (settings.holidays || []).filter(function (h) { return h.d === dateStr; })[0]; note = hh && hh.n ? hh.n : 'عطلة رسمية'; }
+      else note = 'إجازة';
+    }
     else if (d.kind === 'late') note = 'متأخر ' + arNum(delay) + ' دقيقة';
     return {
       n: i + 1, name: e.name, job: e.job, in: d.in || '—', out: d.out || '—',
@@ -11798,6 +11830,8 @@ function dailySheetHtml(dateStr) {
     '<div><b>' + arNum(c.bad) + '</b><span>الغايبين</span></div>' +
     '<div><b>' + arNum(c.off) + '</b><span>الإجازات</span></div>' +
     '<div><b>' + arNum(rows.length) + '</b><span>إجمالي الموظفين</span></div></div>' +
+    '<div class="ds-check">المجموع: ' + arNum(c.ok + c.late + c.bad + c.off) + ' من ' + arNum(rows.length) + ' موظف</div>' +
+    '<div class="ds-check ds-words">' + arWords(c.ok) + ' حاضرين، و' + arWords(c.late) + ' متأخر، و' + arWords(c.bad) + ' غايب، و' + arWords(c.off) + ' إجازة.</div>' +
     '<div class="ds-sign"><div>شؤون العاملين<div class="ds-line"></div></div><div>وكيل المدرسة<div class="ds-line"></div></div><div>مدير المدرسة<div class="ds-line"></div></div></div>' +
     '<div class="ds-foot">اتعمل بواسطة نظام الحضور والانصراف بالكارنيه</div></div>';
 }
