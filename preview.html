@@ -253,9 +253,13 @@ td .sub{font-size:11px;color:var(--muted);margin-top:2px;font-weight:600}
 .mgr-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .mgr-date{font-weight:700;font-size:15px}
 .mgr-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
-.mgr-sum div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:9px 8px;display:flex;align-items:center;justify-content:center;gap:7px}
-.mgr-sum b{font-size:21px;line-height:1;font-variant-numeric:tabular-nums}
-.mgr-sum span{font-size:12px;color:var(--muted);line-height:1.25;white-space:nowrap}
+.mgr-sum div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 7px;text-align:center}
+.mgr-sum b{display:flex;align-items:center;justify-content:center;gap:5px;font-size:21px;line-height:1.1;font-variant-numeric:tabular-nums}
+.mgr-sum span{display:block;font-size:11.5px;color:var(--muted);line-height:1.3}
+.mgr-w{font-style:normal;font-size:11.5px;font-weight:600;color:var(--muted)}
+.mgr-sum .mgr-total{grid-column:1/-1;background:var(--brand);border-color:var(--brand)}
+.mgr-sum .mgr-total b,.mgr-sum .mgr-total span,.mgr-sum .mgr-total .mgr-w{color:#fff}
+.mgr-sum .mgr-total span{opacity:.85}
 .mgr-n{display:inline-block;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:0 9px;font-size:12.5px;font-weight:700;margin-inline-start:6px;vertical-align:middle}
 .mgr-list{display:flex;flex-direction:column;gap:6px}
 .mgr-item{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:8px 10px}
@@ -428,7 +432,7 @@ td .sub{font-size:11px;color:var(--muted);margin-top:2px;font-weight:600}
 
     <div class="card">
       <div class="row between" style="margin-bottom:8px">
-        <h2 style="margin:0">حاضرون الآن <span class="muted" id="mgrNp"></span></h2>
+        <h2 style="margin:0">حضروا في الميعاد <span class="muted" id="mgrNp"></span></h2>
       </div>
       <div class="mgr-list" id="mgrPresent"></div>
     </div>
@@ -437,7 +441,7 @@ td .sub{font-size:11px;color:var(--muted);margin-top:2px;font-weight:600}
       <div class="row between" style="margin-bottom:8px">
         <h2 style="margin:0">متأخرون <span class="muted" id="mgrNl"></span></h2>
       </div>
-      <div class="mgr-hint" style="margin:-2px 0 8px">اللي لسه موجود منهم بيتكرر فوق في «حاضرون الآن»، لأنه حاضر ومتأخر في نفس الوقت.</div>
+      <div class="mgr-hint" style="margin:-2px 0 8px">اللي مكتوب تحته «لسه موجود» لسه في المدرسة دلوقتي.</div>
       <div class="mgr-list" id="mgrLate"></div>
     </div>
 
@@ -12211,8 +12215,8 @@ function mgrBuckets() {
   employees().forEach(function (e) {
     const r = mgrRow(e);
     if (r.d.kind === 'off' || r.d.kind === 'zero') { b.off.push(r); return; }
-    if (r.st.inside) { b.present.push(r); if (r.lateMin) b.late.push(r); return; }
-    if (r.st.lastIn && r.st.lastOut) { b.out.push(r); if (r.lateMin) b.late.push(r); return; }
+    if (r.st.inside) { (r.lateMin ? b.late : b.present).push(r); return; }
+    if (r.st.lastIn && r.st.lastOut) { (r.lateMin ? b.late : b.out).push(r); return; }
     if (nowMin >= absentLimit()) b.absent.push(r); else b.wait.push(r);
   });
   return b;
@@ -12260,17 +12264,24 @@ function renderManager() {
   const total = employees().length;
   $('mgrDate').textContent = arabicDate();
   $('mgrUpdated').textContent = hhmmLatin(new Date().toISOString());
-  const cards = [
-    [b.present.length, 'حاضرون الآن'],
-    [b.late.length, 'متأخرون'],
-    [b.absent.length, 'غائبون'],
-    [b.wait.length, 'لسه ما سجّلوا'],
-    [b.out.length, 'انصرفوا'],
-    [total, 'إجمالي الموظفين']
-  ];
-  $('mgrSum').innerHTML = cards.map(function (x) { return '<div><b>' + x[0] + '</b><span>' + x[1] + '</span></div>'; }).join('');
-  $('mgrNote').innerHTML = 'التأخير بعد <span data-latin>' + (settings.lateAfter || '07:30') + '</span> · الغياب بعد <span data-latin>' + (settings.absentAfter || '08:30') + '</span> · الشاشة بتتحدّث لوحدها كل ٣٠ ثانية';
-  const chip = function (n) { return n ? ('<span class="mgr-n">' + n + '</span>') : ''; };
+  const word = function (n) { return (typeof arWords === 'function' && n >= 0 && n <= 10) ? ('<i class="mgr-w">' + arWords(n) + '</i>') : ''; };
+  const tile = function (n, label, cls) {
+    return '<div' + (cls ? ' class="' + cls + '"' : '') + '><b>' + n + word(n) + '</b><span>' + label + '</span></div>';
+  };
+  const insideAll = b.present.length + b.late.filter(function (r) { return r.st.inside; }).length;
+  $('mgrSum').innerHTML = tile(b.present.length, 'حضروا في الميعاد') +
+    tile(b.late.length, 'متأخرون') +
+    tile(b.absent.length, 'غائبون') +
+    tile(b.wait.length, 'لسه ما سجّلوا') +
+    tile(b.out.length, 'انصرفوا') +
+    tile(b.off.length, 'إجازات وعطلات') +
+    tile(total, 'إجمالي الموظفين', 'mgr-total');
+  $('mgrNote').innerHTML = 'الموجودين في المدرسة دلوقتي: ' + insideAll + ' (منهم ' + b.late.filter(function (r) { return r.st.inside; }).length + ' متأخرين) · التأخير بعد <span data-latin>' + (settings.lateAfter || '07:30') + '</span> · الغياب بعد <span data-latin>' + (settings.absentAfter || '08:30') + '</span> · الشاشة بتتحدّث كل ٣٠ ثانية';
+  const chip = function (n) {
+    if (!n) return '';
+    const w = (typeof arWords === 'function' && n <= 10) ? (' ' + arWords(n)) : '';
+    return '<span class="mgr-n">' + n + w + '</span>';
+  };
   $('mgrNp').innerHTML = chip(b.present.length);
   $('mgrNl').innerHTML = chip(b.late.length);
   $('mgrNa').innerHTML = chip(b.absent.length);
