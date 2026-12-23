@@ -248,6 +248,44 @@ td.name{font-weight:700;text-align:right}
 td.time{font-size:18px;font-weight:700;letter-spacing:1px;white-space:nowrap}
 td .sub{font-size:11px;color:var(--muted);margin-top:2px;font-weight:600}
 .stat b{font-size:26px;letter-spacing:.5px}
+
+/* ===== شاشة المدير ===== */
+.mgr-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.mgr-date{font-weight:700;font-size:15px}
+.mgr-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.mgr-sum div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 7px;text-align:center}
+.mgr-sum b{display:flex;align-items:center;justify-content:center;gap:5px;font-size:21px;line-height:1.1;font-variant-numeric:tabular-nums}
+.mgr-sum span{display:block;font-size:11.5px;color:var(--muted);line-height:1.3}
+.mgr-w{font-style:normal;font-size:11.5px;font-weight:600;color:var(--muted)}
+.mgr-sum .mgr-total{grid-column:1/-1;background:var(--brand);border-color:var(--brand)}
+.mgr-sum .mgr-total b,.mgr-sum .mgr-total span,.mgr-sum .mgr-total .mgr-w{color:#fff}
+.mgr-sum .mgr-total span{opacity:.85}
+.mgr-n{display:inline-block;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:0 9px;font-size:12.5px;font-weight:700;margin-inline-start:6px;vertical-align:middle}
+.mgr-list{display:flex;flex-direction:column;gap:6px}
+.mgr-item{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.mgr-item .mi-main{flex:1;min-width:0}
+.mgr-item .mi-name{font-weight:700;font-size:14.5px;line-height:1.35}
+.mgr-item .mi-job{font-size:11.5px;color:var(--muted)}
+.mgr-item .mi-time{font-variant-numeric:tabular-nums;font-weight:700;font-size:14px;white-space:nowrap}
+.mgr-item .mi-badge{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.mgr-item .mi-open{background:none;border:0;color:var(--brand2);font-size:12px;font-family:inherit;cursor:pointer;padding:2px 0;text-decoration:underline}
+.mgr-item.ok{border-color:rgba(15,138,74,.35);background:var(--okbg)}
+.mgr-item.ok .mi-badge{background:rgba(15,138,74,.14);color:var(--ok)}
+.mgr-item.late{border-color:rgba(184,121,10,.4);background:var(--warnbg)}
+.mgr-item.late .mi-badge{background:rgba(184,121,10,.16);color:var(--warn)}
+.mgr-item.bad{border-color:rgba(192,57,43,.3);background:var(--badbg)}
+.mgr-item.bad .mi-badge{background:rgba(192,57,43,.14);color:var(--bad)}
+.mgr-item.off,.mgr-item.done{background:var(--bg)}
+.mgr-item.off .mi-badge,.mgr-item.done .mi-badge{background:rgba(93,113,128,.14);color:var(--muted)}
+.mgr-empty{font-size:13px;color:var(--muted);padding:4px 2px}
+.mgr-hint{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.5}
+@media(max-width:430px){
+  nav.tabs{gap:4px;padding:10px 8px 0}
+  nav.tabs button{padding:10px 3px;font-size:12.5px}
+  .mgr-sum{grid-template-columns:repeat(2,1fr)}
+}
+#empDetailBody td,#empDetailBody th{padding:8px 4px;font-size:13px}
+#empDetailBody td.time{font-size:14px;letter-spacing:0}
 </style>
 </head>
 <body>
@@ -264,7 +302,8 @@ td .sub{font-size:11px;color:var(--muted);margin-top:2px;font-weight:600}
 
 <nav class="tabs">
   <button data-tab="scan" class="active">تسجيل</button>
-  <button data-tab="log">حضور اليوم</button>
+  <button data-tab="mgr">المدير</button>
+  <button data-tab="log">اليوم</button>
   <button data-tab="reports">التقارير</button>
   <button data-tab="admin">الإدارة</button>
 </nav>
@@ -289,9 +328,11 @@ td .sub{font-size:11px;color:var(--muted);margin-top:2px;font-weight:600}
   <div class="card">
     <div class="row between">
       <h2 style="margin:0">الحاضرون الآن</h2>
-      <strong id="presentCount">0 / 0</strong>
+      <strong id="presentCount" class="hidden">0 / 0</strong>
     </div>
-    <div class="chips" id="presentList"></div>
+    <div id="presentLocked" class="muted">أسماء الحاضرين مقفولة بكود المدير.</div>
+    <div class="chips hidden" id="presentList"></div>
+    <button class="btn small" id="presentOpenMgr" style="margin-top:8px">دخول المدير</button>
   </div>
 
   <div class="card">
@@ -313,13 +354,105 @@ td .sub{font-size:11px;color:var(--muted);margin-top:2px;font-weight:600}
         <li>كل حاجة بتتحفظ على الموبايل نفسه، وبتشتغل من غير نت. التصدير بيطلع ملف Excel.</li>
         <li>الكاميرا بتشتغل على اللينك المشفّر HTTPS بس. لو فتحت الصفحة على http مش هتشتغل.</li>
         <li>لمنع إن حد يسجّل مكان زميله: من «الإدارة» شغّل «تأكيد بالرقم السري»، وساعتها بعد قراءة الكارنيه الموظف بيكتب رقمه السري اللي معاه هو بس.</li>
+        <li>شاشة «المدير» وشاشة «اليوم» والتقارير مقفولين بكود الإدارة، عشان أسماء وحضور الموظفين ما يبقوش مكشوفين على اللينك العام.</li>
       </ul>
     </details>
   </div>
 </section>
 
-<!-- ============ سجل اليوم ============ -->
+<!-- ============ شاشة المدير ============ -->
+<section id="tab-mgr" class="hidden">
+
+  <div class="card lock" id="mgrLock">
+    <h2 style="margin-bottom:4px">شاشة المدير</h2>
+    <div class="muted">مين حاضر ومين متأخر ومين غايب دلوقتي. محتاجة كود الإدارة.</div>
+    <div class="warnbox hidden" id="mgrDefaultWarn" style="margin-top:10px;text-align:right">النظام لسه على الكود الافتراضي. غيّره من «الإدارة» قبل التشغيل الحقيقي.</div>
+    <input id="mgrCode" type="password" inputmode="numeric" placeholder="••••" maxlength="20" autocomplete="off">
+    <button class="btn primary" id="mgrUnlock" style="width:100%">دخول</button>
+    <div class="muted" id="mgrMsg" style="margin-top:8px"></div>
+  </div>
+
+  <div id="mgrBox" class="hidden">
+    <div class="card">
+      <div class="mgr-head">
+        <div>
+          <div class="mgr-date" id="mgrDate">—</div>
+          <div class="muted">آخر تحديث <span id="mgrUpdated" data-latin>—</span></div>
+        </div>
+        <div class="row" style="gap:6px">
+          <button class="btn small" id="mgrRefresh">تحديث</button>
+          <button class="btn small ghost" id="mgrLockBtn">قفل</button>
+        </div>
+      </div>
+      <div class="mgr-sum" id="mgrSum"></div>
+      <div class="mgr-hint" id="mgrNote"></div>
+    </div>
+
+    <div class="card">
+      <div class="row between" style="margin-bottom:8px">
+        <h2 style="margin:0">حضروا في الميعاد <span class="muted" id="mgrNp"></span></h2>
+      </div>
+      <div class="mgr-list" id="mgrPresent"></div>
+    </div>
+
+    <div class="card">
+      <div class="row between" style="margin-bottom:8px">
+        <h2 style="margin:0">متأخرون <span class="muted" id="mgrNl"></span></h2>
+      </div>
+      <div class="mgr-hint" style="margin:-2px 0 8px">اللي مكتوب تحته «لسه موجود» لسه في المدرسة دلوقتي.</div>
+      <div class="mgr-list" id="mgrLate"></div>
+    </div>
+
+    <div class="card">
+      <div class="row between" style="margin-bottom:8px">
+        <h2 style="margin:0">غائبون <span class="muted" id="mgrNa"></span></h2>
+      </div>
+      <div class="mgr-list" id="mgrAbsent"></div>
+      <div class="mgr-hint">الغياب بيتحسب بعد حد الغياب في الإعدادات، واللي حضر بعده بيتحسب غايب في الكشف الرسمي.</div>
+    </div>
+
+    <div class="card" id="mgrWaitCard">
+      <div class="row between" style="margin-bottom:8px">
+        <h2 style="margin:0">لسه ما سجّلوش <span class="muted" id="mgrNw"></span></h2>
+      </div>
+      <div class="mgr-list" id="mgrWait"></div>
+    </div>
+
+    <div class="card">
+      <div class="row between" style="margin-bottom:8px">
+        <h2 style="margin:0">انصرفوا <span class="muted" id="mgrNo"></span></h2>
+      </div>
+      <div class="mgr-list" id="mgrOut"></div>
+    </div>
+
+    <div class="card">
+      <div class="row between" style="margin-bottom:8px">
+        <h2 style="margin:0">إجازات وعطلات <span class="muted" id="mgrNf"></span></h2>
+      </div>
+      <div class="mgr-list" id="mgrOff"></div>
+    </div>
+
+    <div class="card">
+      <h2>متابعة اليوم</h2>
+      <div class="row">
+        <button class="btn small" id="mgrPrintSheet">طباعة كشف اليوم</button>
+        <button class="btn small" id="mgrExportSheet">Excel كشف اليوم</button>
+        <button class="btn small" id="mgrToReports">تقارير الموظفين</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ حضور اليوم ============ -->
 <section id="tab-log" class="hidden">
+  <div class="card lock" id="logLock">
+    <h2 style="margin-bottom:4px">حضور اليوم</h2>
+    <div class="muted">الشاشة دي فيها أسماء وحالات الموظفين، محتاجة كود الإدارة</div>
+    <input id="logCode" type="password" inputmode="numeric" placeholder="••••" maxlength="20" autocomplete="off">
+    <button class="btn primary" id="logUnlock" style="width:100%">دخول</button>
+    <div class="muted" id="logMsg" style="margin-top:8px"></div>
+  </div>
+  <div id="logBox" class="hidden">
   <div class="card">
     <div class="row between" style="margin-bottom:8px">
       <h2 style="margin:0">حضور اليوم</h2>
@@ -350,6 +483,7 @@ td .sub{font-size:11px;color:var(--muted);margin-top:2px;font-weight:600}
     </div>
     <div id="logTable"></div>
   </div>
+  </div>
 </section>
 
 <!-- ============ التقارير ============ -->
@@ -357,7 +491,7 @@ td .sub{font-size:11px;color:var(--muted);margin-top:2px;font-weight:600}
   <div class="card lock" id="repLock">
     <h2 style="margin-bottom:4px">التقارير محمية</h2>
     <div class="muted">بيانات الموظفين محتاجة كود الإدارة</div>
-    <input id="repCode" type="password" inputmode="numeric" placeholder="••••" maxlength="12">
+    <input id="repCode" type="password" inputmode="numeric" placeholder="••••" maxlength="20" autocomplete="off">
     <button class="btn primary" id="repUnlock" style="width:100%">دخول</button>
     <div class="muted" id="repMsg" style="margin-top:8px"></div>
   </div>
@@ -404,9 +538,9 @@ td .sub{font-size:11px;color:var(--muted);margin-top:2px;font-weight:600}
   <div class="card lock" id="lockBox">
     <h2 style="margin-bottom:4px">الإدارة</h2>
     <div class="muted">اكتب كود الإدارة</div>
-    <input id="adminCodeInput" type="password" inputmode="numeric" placeholder="••••" maxlength="12">
+    <input id="adminCodeInput" type="password" inputmode="numeric" placeholder="••••" maxlength="20" autocomplete="off">
     <button class="btn primary" id="unlockBtn" style="width:100%">دخول</button>
-    <div class="muted" id="lockMsg" style="margin-top:8px">الكود الافتراضي في النسخة التجريبية: 1234</div>
+    <div class="muted" id="lockMsg" style="margin-top:8px">كود الإدارة مع مدير المدرسة.</div>
   </div>
 
   <div id="adminBox" class="hidden">
@@ -414,6 +548,20 @@ td .sub{font-size:11px;color:var(--muted);margin-top:2px;font-weight:600}
       <div><b id="aPresent">0</b><span>حاضر ومتأخر دلوقتي</span></div>
       <div><b id="aAbsent">0</b><span>غائب</span></div>
       <div><b id="aLate">0</b><span>متأخر</span></div>
+    </div>
+
+    <div class="card">
+      <h2>أمان النظام</h2>
+      <div id="defaultCodeWarn" class="warnbox hidden">لسه بتستخدم الكود الافتراضي. غيّره قبل التشغيل الحقيقي، لأن أي حد يعرفه هيدخل على بيانات الموظفين والتقارير.</div>
+      <p class="muted" style="margin-top:0">الكود بيتحفظ مشفّر على الجهاز ده، ومش بيتكتب في الصفحة ولا بيتبعت لأي حد. اكتبه في مكان آمن.</p>
+      <label class="field"><span>الكود الحالي</span><input id="setCodeOld" placeholder="الكود اللي بتدخل بيه دلوقتي" inputmode="numeric" maxlength="20" autocomplete="off"></label>
+      <label class="field"><span>الكود الجديد</span><input id="setCode" placeholder="٦ أرقام أو حروف على الأقل" inputmode="numeric" maxlength="20" autocomplete="off"></label>
+      <label class="field"><span>الكود الجديد تاني</span><input id="setCode2" placeholder="اكتبه تاني للتأكيد" inputmode="numeric" maxlength="20" autocomplete="off"></label>
+      <div class="row">
+        <button class="btn small" id="genCode">اقترح كود قوي</button>
+        <button class="btn small primary" id="saveCode">غيّر الكود</button>
+      </div>
+      <div class="muted" id="codeMsg" style="margin-top:8px"></div>
     </div>
 
     <div class="card">
@@ -466,7 +614,6 @@ td .sub{font-size:11px;color:var(--muted);margin-top:2px;font-weight:600}
 
     <div class="card">
       <h2>الإعدادات</h2>
-      <div id="defaultCodeWarn" class="warnbox hidden">لسه بتستخدم الكود الافتراضي 1234. غيّره قبل التشغيل الحقيقي، لأن أي حد يعرفه هيدخل على بيانات الموظفين.</div>
       <label class="field"><span>اسم المدرسة (بيظهر فوق وفي التقرير)</span><input id="setSchool"></label>
       <label class="field"><span>حد التأخير (بعد كده يتحسب متأخر)</span><input id="setLate" type="time"></label>
       <label class="field"><span>حد الغياب (بعد كده يتحسب غائب)</span><input id="setAbsent" type="time"></label>
@@ -493,7 +640,6 @@ td .sub{font-size:11px;color:var(--muted);margin-top:2px;font-weight:600}
         </div>
         <div id="holList"></div>
       </div>
-      <label class="field"><span>كود الإدارة الجديد</span><input id="setCode" placeholder="سيبها فاضية لو مش عايز تغيّرها" inputmode="numeric"></label>
       <label class="field row" style="gap:8px">
         <input type="checkbox" id="setReportsLock" style="width:auto">
         <span style="margin:0">قفل التقارير بكود الإدارة (مطلوب في التشغيل الحقيقي)</span>
@@ -11103,8 +11249,13 @@ function presentList(day) {
 function renderPresent() {
   const day = dayKey();
   const inside = presentList(day);
+  const un = sessionUnlocked();
   $('presentCount').textContent = inside.length + ' من ' + employees().length;
   arize($('presentCount').parentElement);
+  if ($('presentList')) $('presentList').classList.toggle('hidden', !un);
+  if ($('presentCount')) $('presentCount').classList.toggle('hidden', !un);
+  if ($('presentLocked')) $('presentLocked').classList.toggle('hidden', un);
+  if ($('presentOpenMgr')) $('presentOpenMgr').classList.toggle('hidden', un);
   const box = $('presentList');
   if (!inside.length) {
     box.innerHTML = '<span class="chip empty">مفيش حد سجل حضور لسه النهاردة</span>';
@@ -11219,14 +11370,14 @@ function monthStats(month) {
     const mine = recs.filter(r => r.code === e.code).sort((a, b) => a.ts < b.ts ? -1 : 1);
     const byDay = {};
     mine.forEach(r => { (byDay[r.ts.slice(0, 10)] = byDay[r.ts.slice(0, 10)] || []).push(r); });
-    let days = 0, lateDays = 0, minutes = 0, firstIn = null, lastOut = null;
+    let days = 0, lateDays = 0, lateMin = 0, minutes = 0, firstIn = null, lastOut = null;
     Object.keys(byDay).forEach(d => {
       const list = byDay[d];
       const ins = list.filter(r => r.type === 'in');
       const outs = list.filter(r => r.type === 'out');
       if (!ins.length) return;
       days++;
-      if (minutesOf(ins[0].ts) > lateLimit()) lateDays++;
+      if (minutesOf(ins[0].ts) > lateLimit()) { lateDays++; lateMin += minutesOf(ins[0].ts) - lateLimit(); }
       if (!firstIn || ins[0].ts < firstIn) firstIn = ins[0].ts;
       if (outs.length) {
         const o = outs[outs.length - 1];
@@ -11234,15 +11385,15 @@ function monthStats(month) {
         minutes += Math.max(0, (new Date(o.ts) - new Date(ins[0].ts)) / 60000);
       }
     });
-    return { emp: e, days, lateDays, hours: Math.round(minutes / 6) / 10, firstIn, lastOut };
+    return { emp: e, days, lateDays, lateMin, hours: Math.round(minutes / 6) / 10, firstIn, lastOut };
   });
 }
 
 function renderMonth() {
   const month = $('monthPick').value || dayKey().slice(0, 7);
   const rows = monthStats(month);
-  $('monthTable').innerHTML = '<table><thead><tr><th>الاسم</th><th>أيام</th><th>تأخير</th><th>ساعات</th></tr></thead><tbody>' +
-    rows.map(r => '<tr><td>' + r.emp.name + '</td><td>' + r.days + '</td><td>' + (r.lateDays || '') + '</td><td>' + (r.hours || '') + '</td></tr>').join('') +
+  $('monthTable').innerHTML = '<table><thead><tr><th>الاسم</th><th>أيام</th><th>تأخير</th><th>دقايق التأخير</th><th>ساعات</th></tr></thead><tbody>' +
+    rows.map(r => '<tr><td>' + r.emp.name + '</td><td>' + r.days + '</td><td>' + (r.lateDays || '') + '</td><td>' + (r.lateMin || '') + '</td><td>' + (r.hours || '') + '</td></tr>').join('') +
     '</tbody></table>';
 }
 
@@ -11269,17 +11420,17 @@ function exportRecords(recs, name) {
 }
 function exportMonthCsv(month) {
   const rows = monthStats(month);
-  const head = ['الاسم', 'الوظيفة', 'أيام الحضور', 'أيام التأخير', 'إجمالي الساعات', 'أول حضور في الشهر', 'آخر انصراف في الشهر'];
+  const head = ['الاسم', 'الوظيفة', 'أيام الحضور', 'أيام التأخير', 'إجمالي دقايق التأخير', 'إجمالي الساعات', 'أول حضور في الشهر', 'آخر انصراف في الشهر'];
   const lines = [head.map(csvEscape).join(',')];
-  rows.forEach(r => lines.push([r.emp.name, r.emp.job, r.days, r.lateDays, r.hours, r.firstIn ? hhmmLatin(r.firstIn) : '', r.lastOut ? hhmmLatin(r.lastOut) : ''].map(csvEscape).join(',')));
+  rows.forEach(r => lines.push([r.emp.name, r.emp.job, r.days, r.lateDays, r.lateMin, r.hours, r.firstIn ? hhmmLatin(r.firstIn) : '', r.lastOut ? hhmmLatin(r.lastOut) : ''].map(csvEscape).join(',')));
   download('تقرير-' + month + '.csv', lines.join('\r\n'));
 }
 function printMonth(month) {
   const rows = monthStats(month);
   const html = '<h2>' + (settings.schoolName || '') + ' - تقرير حضور شهر ' + month + '</h2>' +
     '<table border="1" cellspacing="0" cellpadding="6" style="width:100%;border-collapse:collapse"><thead><tr>' +
-    '<th>الاسم</th><th>الوظيفة</th><th>أيام الحضور</th><th>أيام التأخير</th><th>الساعات</th></tr></thead><tbody>' +
-    rows.map(r => '<tr><td>' + r.emp.name + '</td><td>' + r.emp.job + '</td><td>' + r.days + '</td><td>' + r.lateDays + '</td><td>' + r.hours + '</td></tr>').join('') +
+    '<th>الاسم</th><th>الوظيفة</th><th>أيام الحضور</th><th>أيام التأخير</th><th>دقايق التأخير</th><th>الساعات</th></tr></thead><tbody>' +
+    rows.map(r => '<tr><td>' + r.emp.name + '</td><td>' + r.emp.job + '</td><td>' + r.days + '</td><td>' + r.lateDays + '</td><td>' + r.lateMin + '</td><td>' + r.hours + '</td></tr>').join('') +
     '</tbody></table><p style="font-size:11px;margin-top:10px">اتولد بتاريخ ' + arabicDate() + '</p>';
   $('printArea').innerHTML = html;
   window.print();
@@ -11336,18 +11487,15 @@ async function pullNow(silent) {
 
 /* ================== إقلاع ================== */
 function switchTab(name) {
-  ['scan', 'log', 'reports', 'admin'].forEach(t => {
+  ['scan', 'mgr', 'log', 'reports', 'admin'].forEach(t => {
     $('tab-' + t).classList.toggle('hidden', t !== name);
     document.querySelector('nav.tabs button[data-tab="' + t + '"]').classList.toggle('active', t === name);
   });
   if (name !== 'scan') stopCam();
   renderAll();
-  if (name === 'reports') {
-    const locked = settings.reportsLocked && sessionStorage.getItem(AKEY) !== '1';
-    $('repLock').classList.toggle('hidden', !locked);
-    $('repBox').classList.toggle('hidden', locked);
-    if (!locked && window.renderReports) renderReports();
-  }
+  applyTabLocks();
+  if (name === 'mgr' && sessionUnlocked()) renderManager();
+  if (name === 'reports' && sessionUnlocked() && window.renderReports) renderReports();
 }
 
 async function init() {
@@ -11418,6 +11566,7 @@ async function init() {
 
   async function openAdmin() {
     sessionStorage.setItem(AKEY, '1');
+    applyTabLocks();
     $('lockBox').classList.add('hidden');
     $('adminBox').classList.remove('hidden');
     fillSettingsForm();
@@ -11437,6 +11586,7 @@ async function init() {
     const h = await sha256($('repCode').value.trim());
     if (h === settings.adminHash) {
       sessionStorage.setItem(AKEY, '1');
+      applyTabLocks();
       $('repLock').classList.add('hidden');
       $('repBox').classList.remove('hidden');
       if (window.renderReports) renderReports();
@@ -11448,6 +11598,7 @@ async function init() {
   $('adminCodeInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('unlockBtn').click(); });
   $('lockAdmin').addEventListener('click', () => {
     sessionStorage.removeItem(AKEY);
+    applyTabLocks();
     $('adminBox').classList.add('hidden');
     $('lockBox').classList.remove('hidden');
     $('adminCodeInput').value = '';
@@ -11469,14 +11620,7 @@ async function init() {
     const wd = [];
     document.querySelectorAll('#workdaysBox input[data-d]').forEach(cb => { if (cb.checked) wd.push(+cb.dataset.d); });
     if (wd.length) s.workdays = wd;
-    const nc = $('setCode').value.trim();
-    if (nc) {
-      if (nc.length < 4) { toast('الكود لازم ٤ أرقام أو أكتر'); return; }
-      s.adminHash = await sha256(nc);
-      delete s.adminCode;
-    }
     saveSettings(s);
-    $('setCode').value = '';
     $('defaultCodeWarn').classList.toggle('hidden', s.adminHash !== await sha256(DEFAULT_ADMIN_CODE));
     toast('اتحفظت الإعدادات');
     renderAll();
@@ -11514,7 +11658,7 @@ async function init() {
   renderAll();
   const qp = new URLSearchParams(location.search);
   const qtab = qp.get('tab');
-  if (qtab && ['scan', 'log', 'reports', 'admin'].indexOf(qtab) > -1) switchTab(qtab);
+  if (qtab && ['scan', 'mgr', 'log', 'reports', 'admin'].indexOf(qtab) > -1) switchTab(qtab);
   setSyncState(settings.syncUrl ? 'المزامنة متظبطة. بجرب الاتصال...' : 'المزامنة مقفولة. البيانات محفوظة على الموبايل ده بس.');
   if (settings.syncUrl) { pullNow(true).then(pushNow); }
   setInterval(() => { if (settings.syncUrl && document.visibilityState === 'visible') pullNow(true); }, 15000);
@@ -11577,6 +11721,7 @@ function dayDetail(code, s) {
     missingOut = true;
   }
   const late = firstIn ? minutesOf(firstIn.ts) > lateLimit() : false;
+  const lateMin = firstIn ? Math.max(0, minutesOf(firstIn.ts) - lateLimit()) : 0;
   const beyondAbsent = firstIn ? minutesOf(firstIn.ts) > absentLimit() : false;
   const onLeave = recs.some(function (r) { return r.type === 'leave'; });
   const nowMin = (function () { const n = new Date(); return n.getHours() * 60 + n.getMinutes(); })();
@@ -11604,7 +11749,7 @@ function dayDetail(code, s) {
   }
   return {
     date: s, day: dayName(s), in: firstIn ? hhmmLatin(firstIn.ts) : '', out: lastOut ? hhmmLatin(lastOut.ts) : '',
-    hours: hours, late: late, beyondAbsent: beyondAbsent, missingOut: missingOut, status: status, kind: kind,
+    hours: hours, late: late, lateMin: lateMin, beyondAbsent: beyondAbsent, missingOut: missingOut, status: status, kind: kind,
     present: !!(firstIn || outs.length)
   };
 }
@@ -11618,10 +11763,11 @@ function rowsFor(code, start, end) {
 }
 
 function summarize(rows) {
-  const s = { total: rows.length, days: 0, late: 0, absent: 0, missing: 0, off: 0, future: 0, hours: 0, saturdays: 0, satHours: 0 };
+  const s = { total: rows.length, days: 0, late: 0, lateMin: 0, absent: 0, missing: 0, off: 0, future: 0, hours: 0, saturdays: 0, satHours: 0 };
   rows.forEach(r => {
     if (r.present) s.days++;
     if (r.kind === 'late') s.late++;
+    if (r.lateMin) s.lateMin += r.lateMin;
     if (r.kind === 'bad') s.absent++;
     if (r.missingOut) s.missing++;
     if (r.kind === 'off' || r.kind === 'zero') s.off++;
@@ -11672,7 +11818,7 @@ function renderEmpList() {
       '<div class="emprow-main"><strong>' + e.name + '</strong><div class="muted">' + e.job + ' · <span data-latin>' + e.code + '</span></div></div>' +
       '<div class="emprow-nums">' +
       '<span>حضور <b>' + s.days + '</b></span>' +
-      '<span>تأخير <b>' + s.late + '</b></span>' +
+      '<span>تأخير <b>' + s.late + '</b> يوم · <b>' + s.lateMin + '</b> دقيقة</span>' +
       '<span>غياب <b>' + s.absent + '</b></span>' +
       '<span>ساعات <b>' + s.hours + '</b></span>' +
       '</div></div>';
@@ -11695,6 +11841,7 @@ function summaryHtml(s) {
     '<div><b>' + s.off + '</b><span>أيام الإجازة (صفر)</span></div>' +
     '<div><b>' + s.absent + '</b><span>أيام الغياب</span></div>' +
     '<div><b>' + s.late + '</b><span>أيام التأخير</span></div>' +
+    '<div><b>' + s.lateMin + '</b><span>إجمالي دقايق التأخير</span></div>' +
     '<div><b>' + s.missing + '</b><span>ناقص انصراف</span></div>' +
     '<div><b>' + s.hours + '</b><span>مجموع الساعات</span></div>' +
     '<div><b>' + s.saturdays + '</b><span>عدد السبتات</span></div>' +
@@ -11714,10 +11861,10 @@ function dailyTableHtml(rows) {
 
 function weeklyTableHtml(code, start, end) {
   const chunks = weekChunks(start, end);
-  return '<div class="scrollx"><table><thead><tr><th>الأسبوع</th><th>أيام حضور</th><th>تأخير</th><th>غياب</th><th>ناقص انصراف</th><th>ساعات</th><th>ساعات السبت</th></tr></thead><tbody>' +
+  return '<div class="scrollx"><table><thead><tr><th>الأسبوع</th><th>أيام حضور</th><th>تأخير</th><th>دقايق التأخير</th><th>غياب</th><th>ناقص انصراف</th><th>ساعات</th><th>ساعات السبت</th></tr></thead><tbody>' +
     chunks.map(c => {
       const s = summarize(rowsFor(code, c.start, c.end));
-      return '<tr><td>' + c.label + '</td><td>' + s.days + '</td><td>' + s.late + '</td><td>' + s.absent + '</td><td>' + s.missing + '</td><td>' + s.hours + '</td><td>' + s.satHours + '</td></tr>';
+      return '<tr><td>' + c.label + '</td><td>' + s.days + '</td><td>' + s.late + '</td><td>' + s.lateMin + '</td><td>' + s.absent + '</td><td>' + s.missing + '</td><td>' + s.hours + '</td><td>' + s.satHours + '</td></tr>';
     }).join('') + '</tbody></table></div>';
 }
 
@@ -11747,15 +11894,15 @@ function printEmployee(code, r) {
   let html = printHeaderHtml('تقرير حضور وانصراف');
   html += '<p style="font-size:13px;margin:4px 0">الموظف: <b>' + emp.name + '</b> · ' + emp.job + ' · <span data-latin>' + emp.code + '</span></p>';
   html += '<p style="font-size:13px;margin:4px 0">الفترة: <b>' + r.label + '</b></p>';
-  html += '<p style="font-size:13px;margin:4px 0">إجمالي الأيام: ' + s.total + ' · حضور: ' + s.days + ' · إجازة (صفر): ' + s.off + ' · غياب: ' + s.absent + ' · تأخير: ' + s.late + ' · ناقص انصراف: ' + s.missing + ' · مجموع الساعات: ' + s.hours + ' · عدد السبتات: ' + s.saturdays + ' · ساعات السبت: ' + s.satHours + '</p>';
+  html += '<p style="font-size:13px;margin:4px 0">إجمالي الأيام: ' + s.total + ' · حضور: ' + s.days + ' · إجازة (صفر): ' + s.off + ' · غياب: ' + s.absent + ' · تأخير: ' + s.late + ' · دقايق التأخير: ' + s.lateMin + ' · ناقص انصراف: ' + s.missing + ' · مجموع الساعات: ' + s.hours + ' · عدد السبتات: ' + s.saturdays + ' · ساعات السبت: ' + s.satHours + '</p>';
   html += '<table border="1" cellspacing="0" cellpadding="5" style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr><th>التاريخ</th><th>اليوم</th><th>حضور</th><th>انصراف</th><th>ساعات</th><th>الحالة</th></tr></thead><tbody>' +
     rows.map(x => '<tr><td>' + x.date + '</td><td>' + x.day + '</td><td data-latin>' + x.in + '</td><td data-latin>' + x.out + '</td><td>' + (x.hours ? (Math.round(x.hours * 10) / 10) : '') + '</td><td>' + x.status + '</td></tr>').join('') +
     '</tbody></table>';
   if (REPORTS.type === 'month') {
-    html += '<h3 style="font-size:13px;margin:12px 0 4px">التجميع الأسبوعي</h3><table border="1" cellspacing="0" cellpadding="5" style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr><th>الأسبوع</th><th>أيام</th><th>تأخير</th><th>غياب</th><th>ناقص انصراف</th><th>ساعات</th><th>ساعات السبت</th></tr></thead><tbody>' +
+    html += '<h3 style="font-size:13px;margin:12px 0 4px">التجميع الأسبوعي</h3><table border="1" cellspacing="0" cellpadding="5" style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr><th>الأسبوع</th><th>أيام</th><th>تأخير</th><th>دقايق التأخير</th><th>غياب</th><th>ناقص انصراف</th><th>ساعات</th><th>ساعات السبت</th></tr></thead><tbody>' +
       weekChunks(r.start, r.end).map(c => {
         const w = summarize(rowsFor(code, c.start, c.end));
-        return '<tr><td>' + c.label + '</td><td>' + w.days + '</td><td>' + w.late + '</td><td>' + w.absent + '</td><td>' + w.missing + '</td><td>' + w.hours + '</td><td>' + w.satHours + '</td></tr>';
+        return '<tr><td>' + c.label + '</td><td>' + w.days + '</td><td>' + w.late + '</td><td>' + w.lateMin + '</td><td>' + w.absent + '</td><td>' + w.missing + '</td><td>' + w.hours + '</td><td>' + w.satHours + '</td></tr>';
       }).join('') + '</tbody></table>';
   }
   return html;
@@ -11780,21 +11927,21 @@ function exportOne() {
   const emp = employees().find(e => e.code === REPORTS.code);
   const rows = rowsFor(emp.code, r.start, r.end);
   const s = summarize(rows);
-  const lines = [['التاريخ', 'اليوم', 'حضور', 'انصراف', 'ساعات', 'الحالة'].map(csvEscape).join(',')];
-  rows.forEach(x => lines.push([x.date, x.day, x.in, x.out, x.hours ? (Math.round(x.hours * 10) / 10) : '', x.status].map(csvEscape).join(',')));
+  const lines = [['التاريخ', 'اليوم', 'حضور', 'انصراف', 'دقايق التأخير', 'ساعات', 'الحالة'].map(csvEscape).join(',')];
+  rows.forEach(x => lines.push([x.date, x.day, x.in, x.out, x.lateMin || '', x.hours ? (Math.round(x.hours * 10) / 10) : '', x.status].map(csvEscape).join(',')));
   lines.push('');
   lines.push(['الملخص'].map(csvEscape).join(','));
-  lines.push(['إجمالي الأيام', s.total, 'أيام الحضور', s.days, 'أيام الإجازة (صفر)', s.off, 'أيام الغياب', s.absent, 'أيام التأخير', s.late, 'ناقص انصراف', s.missing, 'مجموع الساعات', s.hours, 'عدد السبتات', s.saturdays, 'ساعات السبت', s.satHours].map(csvEscape).join(','));
+  lines.push(['إجمالي الأيام', s.total, 'أيام الحضور', s.days, 'أيام الإجازة (صفر)', s.off, 'أيام الغياب', s.absent, 'أيام التأخير', s.late, 'إجمالي دقايق التأخير', s.lateMin, 'ناقص انصراف', s.missing, 'مجموع الساعات', s.hours, 'عدد السبتات', s.saturdays, 'ساعات السبت', s.satHours].map(csvEscape).join(','));
   download('تقرير-' + emp.name + '-' + r.start + '.csv', lines.join('\r\n'));
   toast('الملف نزل. افتحه في Excel.');
 }
 
 function exportAllPeriod() {
   const r = periodRange();
-  const lines = [['الاسم', 'الوظيفة', 'الكود', 'إجمالي الأيام', 'أيام الحضور', 'أيام الإجازة (صفر)', 'أيام الغياب', 'أيام التأخير', 'ناقص انصراف', 'مجموع الساعات', 'عدد السبتات', 'ساعات السبت'].map(csvEscape).join(',')];
+  const lines = [['الاسم', 'الوظيفة', 'الكود', 'إجمالي الأيام', 'أيام الحضور', 'أيام الإجازة (صفر)', 'أيام الغياب', 'أيام التأخير', 'إجمالي دقايق التأخير', 'ناقص انصراف', 'مجموع الساعات', 'عدد السبتات', 'ساعات السبت'].map(csvEscape).join(',')];
   employees().forEach(e => {
     const s = summarize(rowsFor(e.code, r.start, r.end));
-    lines.push([e.name, e.job, e.code, s.total, s.days, s.off, s.absent, s.late, s.missing, s.hours, s.saturdays, s.satHours].map(csvEscape).join(','));
+    lines.push([e.name, e.job, e.code, s.total, s.days, s.off, s.absent, s.late, s.lateMin, s.missing, s.hours, s.saturdays, s.satHours].map(csvEscape).join(','));
   });
   download('تقارير-الكل-' + r.start + '.csv', lines.join('\r\n'));
   toast('الملف نزل. افتحه في Excel.');
@@ -11987,6 +12134,222 @@ function initDailySheet() {
 }
 
 document.addEventListener('DOMContentLoaded', function () { setTimeout(initDailySheet, 0); });
+/* ================== شاشة المدير + أمان الكود ================== */
+function sessionUnlocked() {
+  try { return sessionStorage.getItem(AKEY) === '1'; } catch (e) { return false; }
+}
+
+let isDefaultCode = false;
+async function refreshDefaultFlag() {
+  isDefaultCode = (settings.adminHash === await sha256(DEFAULT_ADMIN_CODE));
+  const w = $('mgrDefaultWarn');
+  if (w) w.classList.toggle('hidden', !isDefaultCode);
+  const w2 = $('defaultCodeWarn');
+  if (w2) w2.classList.toggle('hidden', !isDefaultCode);
+}
+
+function applyTabLocks() {
+  const un = sessionUnlocked();
+  const show = function (id, vis) { const el = $(id); if (el) el.classList.toggle('hidden', !vis); };
+  show('mgrLock', !un); show('mgrBox', un);
+  show('logLock', !un); show('logBox', un);
+  const repLocked = settings.reportsLocked !== false && !un;
+  show('repLock', repLocked); show('repBox', !repLocked);
+  show('presentList', un); show('presentCount', un);
+  show('presentLocked', !un); show('presentOpenMgr', !un);
+  const w = $('mgrDefaultWarn');
+  if (w) w.classList.toggle('hidden', !isDefaultCode);
+}
+
+function mgrRow(e) {
+  const day = dayKey();
+  const d = dayDetail(e.code, day);
+  const st = stateOf(e.code, day);
+  let lateMin = 0;
+  if (st.firstIn && minutesOf(st.firstIn.ts) > lateLimit()) lateMin = minutesOf(st.firstIn.ts) - lateLimit();
+  return { emp: e, d: d, st: st, lateMin: lateMin };
+}
+
+function mgrBuckets() {
+  const b = { present: [], late: [], absent: [], wait: [], out: [], off: [] };
+  const nowMin = nowMinOf();
+  employees().forEach(function (e) {
+    const r = mgrRow(e);
+    if (r.d.kind === 'off' || r.d.kind === 'zero') { b.off.push(r); return; }
+    if (r.st.inside) { (r.lateMin ? b.late : b.present).push(r); return; }
+    if (r.st.lastIn && r.st.lastOut) { (r.lateMin ? b.late : b.out).push(r); return; }
+    if (nowMin >= absentLimit()) b.absent.push(r); else b.wait.push(r);
+  });
+  return b;
+}
+
+function mgrItem(r, mode) {
+  const e = r.emp;
+  let cls = 'off', badge = '', time = '', state = '';
+  if (mode === 'present') {
+    cls = r.lateMin ? 'late' : 'ok';
+    badge = r.lateMin ? ('متأخر ' + r.lateMin + ' د') : 'حاضر';
+    time = hhmmLatin(r.st.firstIn.ts);
+  } else if (mode === 'late') {
+    cls = 'late'; badge = 'متأخر ' + r.lateMin + ' د'; time = hhmmLatin(r.st.firstIn.ts);
+    state = r.st.inside ? 'لسه موجود' : (r.st.lastOut ? ('انصرف ' + hhmmLatin(r.st.lastOut.ts)) : '');
+  } else if (mode === 'out') {
+    cls = 'done'; badge = r.lateMin ? ('متأخر ' + r.lateMin + ' د') : 'انصرف'; time = hhmmLatin(r.st.lastOut.ts);
+  } else if (mode === 'absent') {
+    cls = 'bad'; badge = 'غايب';
+  } else if (mode === 'wait') {
+    cls = 'off'; badge = 'لسه';
+  } else {
+    cls = 'off'; badge = r.d.status;
+  }
+  return '<div class="mgr-item ' + cls + '">' +
+    '<div class="mi-main"><div class="mi-name">' + e.name + '</div><div class="mi-job">' + e.job + (state ? ' · ' + state : '') + '</div></div>' +
+    (time ? '<div class="mi-time" data-latin>' + time + '</div>' : '') +
+    (badge ? '<div class="mi-badge">' + badge + '</div>' : '') +
+    '<button class="mi-open" data-emp="' + e.code + '">تقريره</button></div>';
+}
+
+function fillMgr(boxId, list, mode, emptyMsg) {
+  const box = $(boxId);
+  if (!box) return;
+  if (!list.length) { box.innerHTML = '<div class="mgr-empty">' + emptyMsg + '</div>'; return; }
+  box.innerHTML = list.map(function (r) { return mgrItem(r, mode); }).join('');
+  box.querySelectorAll('[data-emp]').forEach(function (b) {
+    b.addEventListener('click', function () { openEmpReport(b.dataset.emp); });
+  });
+}
+
+function renderManager() {
+  if (!sessionUnlocked() || !$('mgrBox')) return;
+  const b = mgrBuckets();
+  const total = employees().length;
+  $('mgrDate').textContent = arabicDate();
+  $('mgrUpdated').textContent = hhmmLatin(new Date().toISOString());
+  const word = function (n) { return (typeof arWords === 'function' && n >= 0 && n <= 10) ? ('<i class="mgr-w">' + arWords(n) + '</i>') : ''; };
+  const tile = function (n, label, cls) {
+    return '<div' + (cls ? ' class="' + cls + '"' : '') + '><b>' + n + word(n) + '</b><span>' + label + '</span></div>';
+  };
+  const insideAll = b.present.length + b.late.filter(function (r) { return r.st.inside; }).length;
+  $('mgrSum').innerHTML = tile(b.present.length, 'حضروا في الميعاد') +
+    tile(b.late.length, 'متأخرون') +
+    tile(b.absent.length, 'غائبون') +
+    tile(b.wait.length, 'لسه ما سجّلوا') +
+    tile(b.out.length, 'انصرفوا') +
+    tile(b.off.length, 'إجازات وعطلات') +
+    tile(total, 'إجمالي الموظفين', 'mgr-total');
+  $('mgrNote').innerHTML = 'الموجودين في المدرسة دلوقتي: ' + insideAll + ' (منهم ' + b.late.filter(function (r) { return r.st.inside; }).length + ' متأخرين) · التأخير بعد <span data-latin>' + (settings.lateAfter || '07:30') + '</span> · الغياب بعد <span data-latin>' + (settings.absentAfter || '08:30') + '</span> · الشاشة بتتحدّث كل ٣٠ ثانية';
+  const chip = function (n) {
+    if (!n) return '';
+    const w = (typeof arWords === 'function' && n <= 10) ? (' ' + arWords(n)) : '';
+    return '<span class="mgr-n">' + n + w + '</span>';
+  };
+  $('mgrNp').innerHTML = chip(b.present.length);
+  $('mgrNl').innerHTML = chip(b.late.length);
+  $('mgrNa').innerHTML = chip(b.absent.length);
+  $('mgrNw').innerHTML = chip(b.wait.length);
+  $('mgrNo').innerHTML = chip(b.out.length);
+  $('mgrNf').innerHTML = chip(b.off.length);
+  fillMgr('mgrPresent', b.present, 'present', 'مفيش حد سجّل حضور لسه.');
+  fillMgr('mgrLate', b.late, 'late', 'مفيش حد اتأخر.');
+  fillMgr('mgrAbsent', b.absent, 'absent', 'مفيش حد غايب.');
+  fillMgr('mgrWait', b.wait, 'wait', 'كل الموظفين سجّلوا.');
+  fillMgr('mgrOut', b.out, 'out', 'مفيش حد انصرف.');
+  fillMgr('mgrOff', b.off, 'off', 'مفيش إجازات ولا عطلات النهاردة.');
+  const wc = $('mgrWaitCard');
+  if (wc) wc.classList.toggle('hidden', !b.wait.length);
+  arize($('tab-mgr'));
+}
+
+function openEmpReport(code) {
+  REPORTS.code = code;
+  switchTab('reports');
+  if (window.renderReports) renderReports();
+}
+
+async function doUnlock(inputId, msgId, after) {
+  const input = $(inputId);
+  const msg = $(msgId);
+  const h = await sha256((input.value || '').trim());
+  if (h === settings.adminHash) {
+    sessionStorage.setItem(AKEY, '1');
+    input.value = '';
+    if (msg) msg.textContent = '';
+    applyTabLocks();
+    renderAll();
+    if (after) after();
+  } else {
+    if (msg) msg.textContent = 'الكود غلط. جرب تاني.';
+    input.value = '';
+  }
+}
+
+function initManager() {
+  if (!$('mgrUnlock')) return;
+  $('mgrUnlock').addEventListener('click', function () { doUnlock('mgrCode', 'mgrMsg', function () { renderManager(); }); });
+  $('mgrCode').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('mgrUnlock').click(); });
+  $('logUnlock').addEventListener('click', function () { doUnlock('logCode', 'logMsg', function () { renderToday(); renderLog(); }); });
+  $('logCode').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('logUnlock').click(); });
+  $('presentOpenMgr').addEventListener('click', function () { switchTab('mgr'); });
+  $('mgrLockBtn').addEventListener('click', function () {
+    sessionStorage.removeItem(AKEY);
+    applyTabLocks();
+    renderAll();
+    switchTab('scan');
+    toast('اتقفلت');
+  });
+  $('mgrRefresh').addEventListener('click', function () {
+    renderAll();
+    renderManager();
+    toast('اتحدّث');
+  });
+  $('mgrPrintSheet').addEventListener('click', function () { printDailySheet(dayKey()); });
+  $('mgrExportSheet').addEventListener('click', function () { exportDailySheet(dayKey()); });
+  $('mgrToReports').addEventListener('click', function () { REPORTS.code = null; switchTab('reports'); });
+
+  $('genCode').addEventListener('click', function () {
+    const a = new Uint32Array(1);
+    crypto.getRandomValues(a);
+    const code = String(10000000 + (a[0] % 90000000));
+    $('setCode').value = code;
+    $('setCode2').value = code;
+    $('codeMsg').innerHTML = 'الكود المقترح: <b data-latin style="font-size:16px;letter-spacing:1px">' + code + '</b> اكتبه في مكان آمن، وبعدين اضغط «غيّر الكود».';
+    $('setCodeOld').focus();
+  });
+  $('saveCode').addEventListener('click', async function () {
+    const msg = $('codeMsg');
+    const oldV = $('setCodeOld').value.trim();
+    const n1 = $('setCode').value.trim();
+    const n2 = $('setCode2').value.trim();
+    if (!oldV) { msg.textContent = 'اكتب الكود الحالي الأول.'; return; }
+    if ((await sha256(oldV)) !== settings.adminHash) { msg.textContent = 'الكود الحالي غلط.'; return; }
+    if (n1.length < 6) { msg.textContent = 'الكود الجديد لازم ٦ أرقام أو حروف على الأقل.'; return; }
+    if (n1 !== n2) { msg.textContent = 'الكود الجديد وتأكيده مش زي بعض.'; return; }
+    const s = loadSettings();
+    s.adminHash = await sha256(n1);
+    delete s.adminCode;
+    saveSettings(s);
+    $('setCodeOld').value = ''; $('setCode').value = ''; $('setCode2').value = '';
+    msg.textContent = 'الكود اتغيّر. اكتبه في مكان آمن.';
+    toast('كود الإدارة اتغيّر');
+    refreshDefaultFlag();
+  });
+
+  applyTabLocks();
+  if (sessionUnlocked()) renderManager();
+
+  setInterval(function () {
+    if (document.visibilityState !== 'visible' || !sessionUnlocked()) return;
+    const mgrOpen = $('tab-mgr') && !$('tab-mgr').classList.contains('hidden');
+    const logOpen = $('tab-log') && !$('tab-log').classList.contains('hidden');
+    if (mgrOpen) renderManager();
+    if (logOpen) { renderToday(); renderLog(); if ($('mgrUpdated')) $('mgrUpdated').textContent = hhmmLatin(new Date().toISOString()); }
+  }, 30000);
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+  setTimeout(function () { initManager(); refreshDefaultFlag(); }, 0);
+});
+
 </script>
 </body>
 </html>
