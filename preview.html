@@ -253,9 +253,10 @@ td .sub{font-size:11px;color:var(--muted);margin-top:2px;font-weight:600}
 .mgr-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .mgr-date{font-weight:700;font-size:15px}
 .mgr-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
-.mgr-sum div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 6px;text-align:center}
-.mgr-sum b{display:block;font-size:20px;line-height:1.25;font-variant-numeric:tabular-nums}
-.mgr-sum span{font-size:11.5px;color:var(--muted);line-height:1.35;display:block}
+.mgr-sum div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:9px 8px;display:flex;align-items:center;justify-content:center;gap:7px}
+.mgr-sum b{font-size:21px;line-height:1;font-variant-numeric:tabular-nums}
+.mgr-sum span{font-size:12px;color:var(--muted);line-height:1.25;white-space:nowrap}
+.mgr-n{display:inline-block;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:0 9px;font-size:12.5px;font-weight:700;margin-inline-start:6px;vertical-align:middle}
 .mgr-list{display:flex;flex-direction:column;gap:6px}
 .mgr-item{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:8px 10px}
 .mgr-item .mi-main{flex:1;min-width:0}
@@ -436,6 +437,7 @@ td .sub{font-size:11px;color:var(--muted);margin-top:2px;font-weight:600}
       <div class="row between" style="margin-bottom:8px">
         <h2 style="margin:0">متأخرون <span class="muted" id="mgrNl"></span></h2>
       </div>
+      <div class="mgr-hint" style="margin:-2px 0 8px">اللي لسه موجود منهم بيتكرر فوق في «حاضرون الآن»، لأنه حاضر ومتأخر في نفس الوقت.</div>
       <div class="mgr-list" id="mgrLate"></div>
     </div>
 
@@ -12218,13 +12220,14 @@ function mgrBuckets() {
 
 function mgrItem(r, mode) {
   const e = r.emp;
-  let cls = 'off', badge = '', time = '';
+  let cls = 'off', badge = '', time = '', state = '';
   if (mode === 'present') {
     cls = r.lateMin ? 'late' : 'ok';
     badge = r.lateMin ? ('متأخر ' + r.lateMin + ' د') : 'حاضر';
     time = hhmmLatin(r.st.firstIn.ts);
   } else if (mode === 'late') {
     cls = 'late'; badge = 'متأخر ' + r.lateMin + ' د'; time = hhmmLatin(r.st.firstIn.ts);
+    state = r.st.inside ? 'لسه موجود' : (r.st.lastOut ? ('انصرف ' + hhmmLatin(r.st.lastOut.ts)) : '');
   } else if (mode === 'out') {
     cls = 'done'; badge = r.lateMin ? ('متأخر ' + r.lateMin + ' د') : 'انصرف'; time = hhmmLatin(r.st.lastOut.ts);
   } else if (mode === 'absent') {
@@ -12235,7 +12238,7 @@ function mgrItem(r, mode) {
     cls = 'off'; badge = r.d.status;
   }
   return '<div class="mgr-item ' + cls + '">' +
-    '<div class="mi-main"><div class="mi-name">' + e.name + '</div><div class="mi-job">' + e.job + '</div></div>' +
+    '<div class="mi-main"><div class="mi-name">' + e.name + '</div><div class="mi-job">' + e.job + (state ? ' · ' + state : '') + '</div></div>' +
     (time ? '<div class="mi-time" data-latin>' + time + '</div>' : '') +
     (badge ? '<div class="mi-badge">' + badge + '</div>' : '') +
     '<button class="mi-open" data-emp="' + e.code + '">تقريره</button></div>';
@@ -12267,12 +12270,13 @@ function renderManager() {
   ];
   $('mgrSum').innerHTML = cards.map(function (x) { return '<div><b>' + x[0] + '</b><span>' + x[1] + '</span></div>'; }).join('');
   $('mgrNote').innerHTML = 'التأخير بعد <span data-latin>' + (settings.lateAfter || '07:30') + '</span> · الغياب بعد <span data-latin>' + (settings.absentAfter || '08:30') + '</span> · الشاشة بتتحدّث لوحدها كل ٣٠ ثانية';
-  $('mgrNp').textContent = b.present.length ? '(' + b.present.length + ')' : '';
-  $('mgrNl').textContent = b.late.length ? '(' + b.late.length + ')' : '';
-  $('mgrNa').textContent = b.absent.length ? '(' + b.absent.length + ')' : '';
-  $('mgrNw').textContent = b.wait.length ? '(' + b.wait.length + ')' : '';
-  $('mgrNo').textContent = b.out.length ? '(' + b.out.length + ')' : '';
-  $('mgrNf').textContent = b.off.length ? '(' + b.off.length + ')' : '';
+  const chip = function (n) { return n ? ('<span class="mgr-n">' + n + '</span>') : ''; };
+  $('mgrNp').innerHTML = chip(b.present.length);
+  $('mgrNl').innerHTML = chip(b.late.length);
+  $('mgrNa').innerHTML = chip(b.absent.length);
+  $('mgrNw').innerHTML = chip(b.wait.length);
+  $('mgrNo').innerHTML = chip(b.out.length);
+  $('mgrNf').innerHTML = chip(b.off.length);
   fillMgr('mgrPresent', b.present, 'present', 'مفيش حد سجّل حضور لسه.');
   fillMgr('mgrLate', b.late, 'late', 'مفيش حد اتأخر.');
   fillMgr('mgrAbsent', b.absent, 'absent', 'مفيش حد غايب.');
